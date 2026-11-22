@@ -1,6 +1,6 @@
 # CyTools_Subtitle 0.7.0
 
-Local Phonon subtitles, word timing, native audio/video preview, cue editor and MCP API. Built with the actual CyToolsCore 0.12.0 MIT wheel, without copying its runtime sources. No media, UI or ML imports enter the Core.
+Local Phonon subtitles, word timing, native audio/video preview, cue editor and MCP API. Built with the actual CyToolsCore 0.14.1 MIT wheel, without copying its runtime sources. No media, UI or ML imports enter the Core.
 
 ## Desktop
 
@@ -114,7 +114,7 @@ CyUI 1.2.0 uses the [MIT license](https://github.com/MrMybal/CyUI/blob/ff023e646
 Windows x64 source installation uses the pinned native platform wheel:
 
 ```powershell
-python -m pip install "cytools-core==0.12.0" --find-links app/packages
+python -m pip install "cytools-core==0.14.1" --find-links app/packages
 ```
 
 The same wheel and SHA-256 are included in `app/packages/native-core.json`.
@@ -140,3 +140,10 @@ No GitHub workflow is required.
 ## Audio-only review
 
 Open a WAV with **Open media** or drop it into the workspace. The player displays the waveform, playhead and current subtitle. Click the waveform to seek and scroll to zoom. Generate subtitles from the WAV directly and export SRT, WebVTT or JSON using the standard workflow.
+
+## Shared models with CyModelHub
+
+CyToolsCore 0.14.1 registers the application's detected local models with CyModelHub
+in the background at startup. The application can read verified compatible weights at
+their shared paths. Use Options to inspect or refresh the catalogue, or use
+`model_hub_sync_status` and `model_hub_sync` through CLI/MCP. Install CyModelHub separately.

@@ -62,6 +62,18 @@ def active_runtime(root,backend,verify=False):
 def model_record(root):return read(Path(root)/'data/settings/nemotron.json')
 
 
+def effective_model_record(root):
+    from shared_models import assets
+    record = model_record(root)
+    reference = CATALOG['model']
+    if record.get('path') and Path(record['path']).is_file():
+        return record
+    shared = assets.shared_file(reference['sha256'])
+    if shared is None:
+        return record
+    return {'path': str(shared), 'sha256': reference['sha256'], 'revision': reference['revision']}
+
+
 def verify_model(path,cancellation=None):
     path=Path(path).resolve();reference=CATALOG['model']
     if not path.is_file() or path.stat().st_size!=reference['size'] or digest(path,cancellation)!=reference['sha256']:raise ValueError('Expected the official pinned Nemotron 3 Q8_0 GGUF; file size or checksum mismatch')
@@ -69,7 +81,7 @@ def verify_model(path,cancellation=None):
 
 
 def status(root):
-    record=model_record(root);path=record.get('path','');model_ready=False
+    record=effective_model_record(root);path=record.get('path','');model_ready=False
     try:model_ready=bool(isinstance(path,str) and path and Path(path).is_file() and Path(path).stat().st_size==CATALOG['model']['size'] and record.get('sha256')==CATALOG['model']['sha256'])
     except OSError:pass
     cpu=active_runtime(root,'cpu');cuda=active_runtime(root,'cuda')
@@ -201,7 +213,7 @@ def normalize_segments(value,duration):
 def infer(root,audio,options,scratch):
     root=Path(root).resolve();device=options['nemotron_device'];executable=active_runtime(root,device,verify=True)
     if executable is None:raise RuntimeError('Install the selected NVIDIA runtime from Installation')
-    record=model_record(root);verify_model(record.get('path',''));hardware=probe(root,device)
+    record=effective_model_record(root);verify_model(record.get('path',''));hardware=probe(root,device)
     if device=='cuda' and not hardware['cudaAvailable']:raise RuntimeError('Selected CUDA runtime has no compatible NVIDIA GPU/driver; choose CPU or check Installation diagnostics')
     with wave.open(str(audio),'rb') as stream:
         if (stream.getframerate(),stream.getnchannels(),stream.getsampwidth())!=(16000,1,2):raise ValueError('Expected 16 kHz mono PCM16')

@@ -169,10 +169,18 @@ def create_runtime(data_dir, **options):
             return result
         finally:scratch.unlink(missing_ok=True)
 
+    def effective_phonon(key):
+        from shared_models import shared_phonon
+        local = model_records().get(key, {})
+        if local.get('path') and Path(local['path']).is_dir():
+            return local
+        shared = shared_phonon(ROOT, key)
+        return {'path': str(shared)} if shared else local
+
     def transcribe(ctx,p):
         if p["diarization"]:diarization_options(p);require_diarization(ctx,p)
         path=source(ctx,p,"media")
-        model_path=p["local_model"] or model_records().get(p["model"],{}).get("path","")
+        model_path=p["local_model"] or effective_phonon(p["model"]).get("path","")
         if not model_path or not Path(model_path).is_dir():
             raise CyToolError("ModelNotInstalled","Use Installation > Download / repair, or install_model, before transcription",recoverable=True)
         if not runtime_components.status(ROOT)["ready"]:
@@ -267,7 +275,8 @@ def create_runtime(data_dir, **options):
         records=model_records()
         ctx.progress(100,currentStep="Checked")
         models=[]
-        for key,record in {**{key:{} for key in MODEL_IDS},**records}.items():
+        for key in dict.fromkeys((*MODEL_IDS, *records)):
+            record = effective_phonon(key)
             try:
                 verified=verify_model(record["path"],ctx.cancellation)
                 models.append({"id":key,"installed":True,**record,**verified})
@@ -275,6 +284,10 @@ def create_runtime(data_dir, **options):
         return {"device":"cpu","models":models,"fermionVersion":importlib.metadata.version("fermion-research"),"loraSupported":False}
 
     def install(ctx,p):
+        from shared_models import shared_phonon
+        shared = shared_phonon(ROOT, p['model'])
+        if shared:
+            return {**verify_model(shared, ctx.cancellation), 'license': 'CC-BY-4.0'}
         if not p["license_accepted"]: raise CyToolError("LicenseAcceptanceRequired","Review CC-BY-4.0 at https://huggingface.co/FermionResearch/Phonon-2 and explicitly accept",recoverable=True)
         ctx.progress(5,currentStep="Downloading and verifying model")
         from filelock import FileLock, Timeout
@@ -300,6 +313,8 @@ def create_runtime(data_dir, **options):
         MODELS.parent.mkdir(parents=True,exist_ok=True)
         temp=MODELS.with_suffix(".tmp")
         temp.write_text(json.dumps(records,indent=2),"utf-8"); temp.replace(MODELS)
+        from cytools_core.model_assets import refresh
+        refresh(ctx)
         ctx.progress(100,currentStep="Model verified")
         return records[p["model"]]
 
@@ -311,6 +326,8 @@ def create_runtime(data_dir, **options):
         records[identifier]=record
         MODELS.parent.mkdir(parents=True,exist_ok=True)
         temp=MODELS.with_suffix(".tmp");temp.write_text(json.dumps(records,indent=2),"utf-8");temp.replace(MODELS)
+        from cytools_core.model_assets import refresh
+        refresh(ctx)
         ctx.progress(100,currentStep="Local model registered")
         return {"id":identifier,**record}
 
@@ -461,6 +478,8 @@ def create_runtime(data_dir, **options):
         runtime.register(name,handler,**({"estimate":estimate_diarization} if name=="diarize_subtitles" else {"estimate":estimate} if name=="transcribe" else {"estimate":estimate_input} if name in ("inspect_media","read_subtitles","edit_subtitles","reflow_subtitles","repair_subtitles","rename_speakers") else {}))
     from cytools_core.communication import register_operations as register_communication
     register_communication(runtime)
+    from shared_models import assets, detect_local_models
+    assets.attach(runtime, detect_local_models, APP.parent)
     return runtime
 
 

@@ -64,8 +64,22 @@ def model_record(root):
     except (OSError,ValueError):return {}
 
 
+def effective_model_record(root):
+    from shared_models import assets, diarization_contract
+    record = model_record(root)
+    if record.get('path') and all((Path(record['path'])/name).is_file() for name in FILES):
+        return record
+    contract = diarization_contract(root)
+    shared = assets.shared_root(contract)
+    if shared is None:
+        return record
+    return {'path': str(shared), 'revision': REVISION, 'model': MODEL,
+            'files': {entry['path']: entry.get('sha256') or hash_file(shared/entry['path'])
+                      for entry in contract['files']}}
+
+
 def status(root):
-    runtime=active_runtime(root);record=model_record(root);path=Path(record.get("path","") if isinstance(record.get("path",""),str) else "")
+    runtime=active_runtime(root);record=effective_model_record(root);path=Path(record.get("path","") if isinstance(record.get("path",""),str) else "")
     ready=bool(isinstance(record.get("path"),str) and record.get("path") and all((path/name).is_file() for name in FILES) and (record.get("files") or (path/"cytools-model.json").is_file()))
     return {"model":MODEL,"revision":record.get("revision",REVISION),"runtimeReady":runtime is not None,"modelReady":ready,"ready":runtime is not None and ready,"runtimePath":str(runtime or ""),"modelPath":str(path) if record.get("path") else "","state":"Installed" if runtime is not None and ready else "Missing","credentialAvailable":bool(credential()),"source":MODEL_URL,"license":"CC-BY-4.0","device":"cpu"}
 
@@ -182,7 +196,7 @@ def infer(root,audio,options,scratch):
     import wave
     from pyannote.audio import Pipeline
     torch.set_num_threads(options["threads"])
-    record=model_record(root);verify_model(record["path"],metadata=record if record.get("files") else None)
+    record=effective_model_record(root);verify_model(record["path"],metadata=record if record.get("files") else None)
     with wave.open(str(audio),"rb") as f:
         if (f.getframerate(),f.getnchannels(),f.getsampwidth())!=(16000,1,2):raise ValueError("Expected 16 kHz mono PCM16")
         frames=f.getnframes();duration=frames/16000
