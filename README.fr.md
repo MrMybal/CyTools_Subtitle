@@ -173,12 +173,8 @@ le choix persiste dans `data/jobs/communication.json`. Redémarrez le service po
 le profil actif. Les droits CLI/embarqués et du fournisseur de chat sont inchangés.
 Utilisez `ai_communication_status` avec `includeOperations: true` pour la découverte.
 
-Installez le paquet Windows complet pour remplacer le runtime natif ; les mises à jour
-de l’application seule refusent l’ancien ABI. Pour une mise à niveau locale des sources :
-
-```powershell
-runtime/python/Scripts/python.exe -m pip install --no-deps app/packages/cytools_core-0.12.0-py3-none-win_amd64.whl
-```
+Installez le paquet Windows complet pour mettre à jour l’environnement Python embarqué
+et le runtime natif. La mise à jour de l’application seule exige le runtime natif correspondant.
 
 Exportez les résultats voulus avant `cy_finish_task`. Le nettoyage préserve les entrées
 originales, modèles installés, conversations et documents de projet persistants.
