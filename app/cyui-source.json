@@ -14,15 +14,15 @@
     "Diagnostics",
     "Commands",
     "Code",
-    "CodeEditor (Python)"
+    "CodeEditor (Python)",
+    "AudioViews"
   ],
   "dependencies": [
-    "Canvas"
+    "Canvas",
+    "Plots"
   ],
   "excluded": [
     "Audio",
-    "AudioViews",
-    "Plots",
     "Curves",
     "Nodes",
     "Diff",
@@ -46,7 +46,9 @@
     "cyui_modules/images.py": "9814ea859b3f19a6b68413bab29647fe6f6862ee9f73b2210daa008653318494",
     "cyui_modules/diagnostics.py": "44e93e24a0d57d8bcb7103768f6110dff6106b5544de17435a02c19d9f5c4887",
     "cyui_modules/commands.py": "cb39f3a7a794cd7480bab2d6eb8302bf02ce19bdc445c857828dc1349956ca62",
-    "cyui_modules/code.py": "1025f03d530a5f7a3cbd75572be9a4e43e0a8e83569f74970e484e41b887c5be"
+    "cyui_modules/code.py": "1025f03d530a5f7a3cbd75572be9a4e43e0a8e83569f74970e484e41b887c5be",
+    "cyui_modules/audioviews.py": "1918231051eed23e5086f9ab0215bacdafcdd223f3b637400bc0a6394c3e9bac",
+    "cyui_modules/plots.py": "afd87448fbd7c2baa91dad14ad72108c0ea401b8befae963b86a34b857ed2478"
   },
   "modifications": [],
   "licenseUrl": "https://github.com/MrMybal/CyUI/blob/main/LICENSE"

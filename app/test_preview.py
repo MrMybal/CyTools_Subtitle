@@ -1,5 +1,8 @@
 """Regression coverage for padded video rows and asynchronous preview publication."""
+import sys
 import time
+from types import SimpleNamespace
+import wave
 import av
 import numpy as np
 import pytest
@@ -46,7 +49,7 @@ def test_open_and_seek_publish_packed_first_and_subsequent_frames(tmp_path):
         wait_for(lambda:player.frame is not first or bool(player.error))
         assert not player.error and player.frame.flags.c_contiguous
         assert player.current_time()==pytest.approx(.4)
-    finally:player.stop()
+    finally:player.close()
     assert not player._threads
 
 
@@ -57,4 +60,61 @@ def test_invalid_video_is_reported_without_raising_on_the_ui_thread(tmp_path):
         player.open(path)
         wait_for(lambda:bool(player.error))
         assert player.frame is None
-    finally:player.stop()
+    finally:player.close()
+
+
+def test_audio_only_wav_builds_waveform_and_plays_from_seek_position(tmp_path, monkeypatch):
+    path = tmp_path / "dialogue école.wav"
+    rate = 48000
+    source = np.r_[np.full(rate // 2, -8192), np.full(rate // 2, 16384)].astype("<i2")
+    with wave.open(str(path), "wb") as audio:
+        audio.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        audio.writeframes(source.tobytes())
+
+    blocks = []
+
+    class Output:
+        latency = 0.
+
+        def __init__(self, **options):
+            assert options["samplerate"] == rate
+            assert options["channels"] == 2
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def abort(self):
+            pass
+
+        def write(self, samples):
+            blocks.append(samples.copy())
+
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(OutputStream=Output))
+    player = Player()
+    try:
+        player.open(path)
+        wait_for(lambda: bool(player.audio_preview and player.audio_preview.peaks) or bool(player.error))
+        assert not player.error
+        assert player.duration == pytest.approx(1.)
+        assert not player.has_video and player.frame is None
+        assert (player.audio_preview.sample_rate, player.audio_preview.channels) == (rate, 1)
+        assert len(player.audio_preview.peaks) == 4096
+        assert player.audio_preview.peaks[1024] == pytest.approx((-.25, -.25), abs=.005)
+        assert player.audio_preview.peaks[3072] == pytest.approx((.5, .5), abs=.005)
+
+        player.seek(.75, play=False)
+        assert player.current_time() == pytest.approx(.75)
+        assert not player._threads
+        player.toggle()
+        wait_for(lambda: not player.playing)
+        assert not player.error and player.current_time() == pytest.approx(1.)
+        rendered = np.concatenate(blocks)
+        assert rendered.shape == (rate // 4, 2)
+        # Mono-to-stereo conversion can attenuate but must play the positive half.
+        assert np.all(rendered > .2)
+        np.testing.assert_array_equal(rendered[:, 0], rendered[:, 1])
+    finally:
+        player.close()

@@ -135,3 +135,8 @@ explicitly by `--python`. The builder reads committed application sources, verif
 the official Python archive, selects the tested base dependencies, includes the
 native Core library and notices, and excludes user data and optional model engines.
 No GitHub workflow is required.
+
+
+## Audio-only review
+
+Open a WAV with **Open media** or drop it into the workspace. The player displays the waveform, playhead and current subtitle. Click the waveform to seek and scroll to zoom. Generate subtitles from the WAV directly and export SRT, WebVTT or JSON using the standard workflow.

@@ -9398,5 +9398,45 @@
   "The manual opens locally in your browser and works offline.": {
     "en": "The manual opens locally in your browser and works offline.",
     "fr": "Le manuel s’ouvre localement dans le navigateur et fonctionne hors ligne."
+  },
+  "Audio waveform": {
+    "en": "Audio waveform",
+    "fr": "Forme d’onde"
+  },
+  "Channels": {
+    "en": "Channels",
+    "fr": "Canaux"
+  },
+  "Building the waveform…": {
+    "en": "Building the waveform…",
+    "fr": "Calcul de la forme d’onde…"
+  },
+  "Waveform unavailable": {
+    "en": "Waveform unavailable",
+    "fr": "Forme d’onde indisponible"
+  },
+  "Fit audio waveform": {
+    "en": "Fit audio waveform",
+    "fr": "Afficher toute la forme d’onde"
+  },
+  "Click to seek · Scroll to zoom · Middle-drag to pan": {
+    "en": "Click to seek · Scroll to zoom · Middle-drag to pan",
+    "fr": "Cliquez pour vous placer · Molette pour zoomer · Bouton du milieu pour déplacer"
+  },
+  "Current subtitle": {
+    "en": "Current subtitle",
+    "fr": "Sous-titre en cours"
+  },
+  "No subtitle at this position": {
+    "en": "No subtitle at this position",
+    "fr": "Aucun sous-titre à cet endroit"
+  },
+  "No audio or video stream found.": {
+    "en": "No audio or video stream found.",
+    "fr": "Aucune piste audio ou vidéo trouvée."
+  },
+  "The selected audio track is missing.": {
+    "en": "The selected audio track is missing.",
+    "fr": "La piste audio sélectionnée est absente."
   }
 }

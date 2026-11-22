@@ -6,7 +6,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from imgui_bundle import hello_imgui, portable_file_dialogs as pfd
-from subtitle_ui import DocumentHistory, CaptionTimeline, CaptionInspector, VideoSurface, stable_id
+from subtitle_ui import DocumentHistory, CaptionTimeline, CaptionInspector, VideoSurface, AudioSurface, stable_id
 from cyui_modules.commands import Command, CommandState, command_palette
 from cyui_modules.common import Range
 from ui_common import imgui, run, configure_generation, tr
@@ -41,7 +41,7 @@ def main():
     speaker_panel=SpeakerPanel(ROOT);cue_speaker=""
     runtime_accepted=False;runtime_info=runtime_components.status(ROOT)
     pool=ThreadPoolExecutor(max_workers=2);future=None;future_kind="";player=Player()
-    history=DocumentHistory();timelines={key:CaptionTimeline() for key in ('##workspace-timeline','##editor-timeline')};caption_inspector=CaptionInspector();surface=VideoSurface()
+    history=DocumentHistory();timelines={key:CaptionTimeline() for key in ('##workspace-timeline','##editor-timeline')};caption_inspector=CaptionInspector();surface=VideoSurface();audio_surface=AudioSurface()
     command_state=CommandState();commands_open=False;module_test_phase=0;previous_view=None;submitted_revision=None
     github=updates.read_settings().get("repository","");automatic=updates.read_settings().get("automaticCheck",False)
     test_installation='--ui-test-installation' in sys.argv
@@ -178,7 +178,11 @@ def main():
                 ui_common.journal.write('File drop: '+drops.error,'ERROR')
             if (test_media or test_drop) and player.duration>0:
                 if not test_played:player.seek(.5,play=True);test_played=True
-                elif time.monotonic()-test_started>4 and not test_paused:player.stop();test_paused=True
+                elif not test_paused:
+                    pause_at = min(1.5, player.duration)
+                    if player.current_time() >= pause_at or not player.playing:
+                        player.stop()
+                        test_paused = True
             if (test_media or test_drop) and not test_nvidia_generate and time.monotonic()-test_started>9:runner.app_shall_exit=True
             if test_nvidia_generate and time.monotonic()-test_started>120:raise RuntimeError('NVIDIA GUI generation test timed out')
             if frames==1 and document and document["cues"]:select_cue(0)
@@ -317,14 +321,27 @@ def main():
                 cyui.begin_card('##preview-card',tr('Preview'))
                 room=imgui.get_content_region_avail().x
                 height=min(cyui.dp(335),room*9/16)
-                frame=player.frame
+                frame = player.frame
+                audio = player.audio_preview
+                playhead = player.current_time()
+                caption = '\n'.join(speakers.display_text(document, cue) for cue in document['cues']
+                                    if cue['start'] <= playhead < cue['end']) if document else ''
                 if frame is not None:
-                    caption='\n'.join(speakers.display_text(document,c) for c in document['cues'] if c['start']<=player.current_time()<c['end']) if document else ''
                     try:surface.draw(frame,(room,height),caption);preview_frames+=1
                     except (TypeError,ValueError,RuntimeError) as exc:
                         detail=tr('Video preview failed: ')+str(exc)
                         if detail!=render_error:ui_common.journal.write(detail,'ERROR');cyui.notify(detail,'error')
                         render_error=detail;imgui.dummy((room,height))
+                elif audio is not None:
+                    seek = audio_surface.draw((player.path, player.audio_stream, player.duration), audio, player.duration, playhead)
+                    if seek is not None:
+                        player.seek(seek)
+                    cyui.begin_card('##audio-caption', tr('Current subtitle'))
+                    if caption:
+                        ui_common.raw().text_wrapped(caption)
+                    else:
+                        cyui.text_dim(tr('No subtitle at this position'))
+                    cyui.end_card()
                 else:
                     imgui.begin_child('##empty-preview',(0,height))
                     cyui.empty_state(tr('Audio / video preview'),tr('Drop an audio/video file here or open media to review your subtitles in sync.'),cyui.icon.audio if form['media'] else cyui.icon.video)
@@ -341,8 +358,9 @@ def main():
                 draw_timeline(active,'##workspace-timeline',165 if document and document.get('speakers') else 115)
                 if document:
                     cyui.text_faint(tr('Wheel: zoom · Shift+wheel: pan · Ctrl+wheel: lanes · Drag edges: trim · Esc: cancel'))
-                cyui.text_faint(tr('Source pixels / preview pixels')+f': {player.width} × {player.height} / '+(f'{frame.shape[1]} × {frame.shape[0]}' if frame is not None else '—'))
-                if player.error:cyui.callout('error',player.error)
+                if player.has_video:
+                    cyui.text_faint(tr('Source pixels / preview pixels')+f': {player.width} × {player.height} / '+(f'{frame.shape[1]} × {frame.shape[0]}' if frame is not None else '—'))
+                if player.error:cyui.callout('error',tr(player.error))
                 if render_error:cyui.callout('error',render_error)
                 cyui.end_card()
                 cyui.begin_card('##cue-summary',tr('Subtitles'))
@@ -721,6 +739,8 @@ def main():
                 from standalone_log import save_screenshot
                 frame=player.frame
                 report={'media':form['media'],'dropCount':drop_count,'cueCount':len(document['cues']) if document else 0,'message':message,'dropError':drops.error,'renderedFrames':preview_frames,'sourcePixels':[player.width,player.height],'previewPixels':[frame.shape[1],frame.shape[0]] if frame is not None else None,'contiguous':bool(frame is not None and frame.flags.c_contiguous),'error':render_error or player.error,'played':test_played,'paused':test_paused}
+                report.update(audioOnly=player.audio_preview is not None, waveformBins=len(player.audio_preview.peaks) if player.audio_preview else 0,
+                              positionSeconds=player.current_time(), durationSeconds=player.duration)
                 (ROOT/'data/reports/preview-input-test.json').write_text(json.dumps(report,indent=2),'utf-8')
                 save_screenshot(ROOT/'data/reports/preview-input-test.png',hello_imgui.final_app_window_screenshot())
             if any(a.startswith('--ui-test-theme=') for a in sys.argv) or '--ui-test-view' in ' '.join(sys.argv):
@@ -741,7 +761,7 @@ def main():
                 save_screenshot(ROOT/('data/reports/repair-'+preferences.values['language']+'.png'),hello_imgui.final_app_window_screenshot())
                 (ROOT/'data/reports/repair-ui.json').write_text(json.dumps({"state":job["state"],"cueCount":len(document["cues"]),"warnings":document["warnings"]}),'utf-8')
         finally:
-            player.stop();pool.shutdown(wait=True,cancel_futures=True)
+            player.close();pool.shutdown(wait=True,cancel_futures=True)
 
 
 if __name__=="__main__":main()

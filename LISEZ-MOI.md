@@ -4,7 +4,7 @@
 
 Archive Windows portable : extrayez tout le ZIP dans un dossier accessible en écriture, puis lancez **CyTools_Subtitle.exe**. Python et les bibliothèques du lecteur et de l’interface sont inclus. Dans Installation, consultez la licence de PyTorch et cliquez **Download / repair PyTorch**, puis téléchargez les modèles dans l’onglet Installation après consultation de leur licence. Pour une installation depuis les sources, exécutez d’abord app/install.ps1.
 
-1. Ouvrez votre audio ou vidéo dans **Media & generation**.
+1. Ouvrez votre fichier dans **Media & generation** ou déposez-le dans la fenêtre. Pour un WAV seul, la prévisualisation montre la forme d’onde et la réplique en cours. Cliquez sur la forme d’onde pour déplacer la lecture.
 2. Choisissez **phonon-2** pour l’anglais ou **phonon-2.5** pour le français et le multilingue.
 3. Cliquez **Generate subtitles**. Les fenêtres audio sont traitées une par une.
 4. Contrôlez avec lecture/pause et la timeline. **Subtitle editor** permet de modifier textes, débuts/fins et descriptions sonores.

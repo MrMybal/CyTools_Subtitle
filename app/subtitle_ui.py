@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 
+from cyui_modules.audioviews import WaveformState, waveform
 from cyui_modules.common import Range
 from cyui_modules.timeline import Clip, Lane, TimelineState, timeline
 from cyui_modules.inspector import Property, InspectorState, inspector
@@ -160,3 +161,40 @@ class VideoSurface:
             draw.push_clip_rect(origin,(origin[0]+width,origin[1]+height),True)
             draw.add_rect_filled((point[0]-cyui.dp(10),point[1]-cyui.dp(5)),(point[0]+measured.x+cyui.dp(10),point[1]+measured.y+cyui.dp(5)),cyui.alpha(palette.bg0,.94),cyui.dp(4));draw.add_text(point,palette.text,caption);draw.pop_clip_rect()
         return result
+
+
+class AudioSurface:
+    """Render the bounded decoder overview and return the user's requested seek."""
+
+    def __init__(self):
+        self.state = WaveformState()
+        self.source = None
+
+    def draw(self, source, preview, duration, playhead):
+        import cyui
+        from ui_common import imgui, label, tr
+
+        if source != self.source:
+            self.source = source
+            self.state = WaveformState()
+            self.state.view = Range(0, duration)
+
+        cyui.section_title(tr("Audio waveform"))
+        imgui.same_line()
+        cyui.text_dim(f"{preview.sample_rate:,} Hz · {tr('Channels')}: {preview.channels}")
+        if duration <= 0:
+            return None
+
+        coverage = Range(0, duration)
+        result = waveform("##audio-waveform", self.state, [preview.peaks], coverage,
+                          playhead, size=(0, cyui.dp(112)))
+        if preview.waveform_error:
+            cyui.callout("warning", tr("Waveform unavailable") + ": " + preview.waveform_error)
+        elif not preview.peaks:
+            cyui.text_dim(tr("Building the waveform…"))
+        else:
+            cyui.text_faint(tr("Click to seek · Scroll to zoom · Middle-drag to pan"))
+
+        if self.state.view != coverage and cyui.button(label("Fit audio waveform")):
+            self.state = WaveformState(view=coverage)
+        return result["seek"]
