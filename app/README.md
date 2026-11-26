@@ -48,54 +48,6 @@ Absolute local paths are automatically privately imported, including spaces/Unic
 
 Install operations require the authenticated network permission and explicit public model license review. Provision a credential using create-client --name installer --permission network, then pass the token through the local CYTOOLS_TOKEN environment or authenticated transport. No tokens in parameters, recipes or Git.
 
-## Optional Phonon ZML runtime
-
-Set `asr_engine` to `zml` in the `transcribe` request or choose **Phonon (ZML)**
-in the transcription settings. The existing default is Fermion CPU.
-
-Build the `//libraries/phonon:phonon_asr` target and prepare a separate
-FastConformer encoder and TDT checkpoint for each model in a local
-[zml_lib checkout](https://github.com/MrMybal/zml_lib/tree/main/libraries/phonon).
-Use a Python environment with NumPy, SciPy, Librosa, SoundFile and
-Tokenizers for the ZML launcher. Run the example from a drive with space for the
-normalized WAV and the temporary inference files. Set `CYTOOLS_PHONON_ZML_CONFIG`
-in the environment that starts Subtitle to the absolute path of a local JSON file.
-This example selects the ZML CUDA runtime on Windows.
-
-```json
-{
-  "python": "D:/zml/python/python.exe",
-  "launcher": "D:/AI/zml_lib/libraries/phonon/transcribe.py",
-  "probe": "D:/zml/bin/phonon_asr.exe",
-  "tokenizer": "D:/zml/parakeet-processor/tokenizer.json",
-  "backend": "cuda",
-  "expected_pjrt": "iree_cuda",
-  "expected_device": "RTX 3090",
-  "models": {
-    "phonon-2.5": {
-      "encoder": "D:/zml/weights/phonon-2.5/encoder.safetensors",
-      "tdt": "D:/zml/weights/phonon-2.5/tdt.safetensors"
-    }
-  }
-}
-```
-
-The operator controls the Python, binary, weight paths and device. Enter an
-additional model under its usual ID to use it with ZML. For Linux CUDA using
-the CUDA PJRT plugin, set `expected_pjrt` to `cuda` and `expected_device` to
-`cuda:0` or the selected device. The device is verified before publishing.
-Each transcription loads the weights once, preserves the requested overlap,
-and writes the device and placement to the subtitle JSON alongside the word
-timings. ZML accepts a window and overlap totaling at most 30 seconds and
-requires `hotwords: []` and `local_model: ""`. Speaker attribution stays
-available through the existing speaker settings.
-
-Save a `params.json` like this for the CLI command above.
-
-```json
-{"media":"D:/clips/example.wav","model":"phonon-2.5","asr_engine":"zml"}
-```
-
 ## Installation / updates
 
 The local runtime uses the real wheel in app/packages. install.ps1 creates a private venv at its final path using Python 3.11, then installs the pinned Windows base requirements without PyTorch. Install PyTorch through Installation before inference. The full requirements.txt remains available for development environments. install.sh is provided for Linux but unvalidated. Local venvs are not portable; model weights and environments are excluded from source releases.

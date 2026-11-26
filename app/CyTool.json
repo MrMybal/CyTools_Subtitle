@@ -67,7 +67,7 @@
     {
       "id": "transcribe",
       "name": "Generate subtitles",
-      "description": "Decode local audio/video, transcribe overlapping windows with Fermion or ZML, and export SRT/VTT/JSON with Phonon word timings.",
+      "description": "Decode local audio/video, sequential bounded overlapping windows, Phonon word timing, SRT/VTT/JSON. No invented sound labels.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -87,12 +87,6 @@
             "default": "phonon-2",
             "description": "Phonon-2 and 2.5-en: English only. Phonon-2.5: multilingual including French."
           },
-          "asr_engine": {
-            "type": "string",
-            "enum": ["fermion", "zml"],
-            "default": "fermion",
-            "description": "Fermion CPU or a configured local ZML runtime. ZML uses the configured weights and device."
-          },
           "local_model": {
             "type": "string",
             "default": "",
@@ -104,7 +98,7 @@
               "cpu"
             ],
             "default": "cpu",
-            "description": "CPU option for Fermion. ZML selects its device from deployment configuration."
+            "description": "Actually applied via FERMION_DEVICE. CUDA container and MLX are not integrated."
           },
           "threads": {
             "type": "integer",
@@ -132,7 +126,7 @@
             "default": 2,
             "minimum": 0.2,
             "maximum": 4,
-            "description": "Total overlap context in seconds, half on each side. For ZML, this plus chunk_seconds must be at most 30 seconds."
+            "description": "Total overlap context in seconds; half on each side of a core window."
           },
           "filter": {
             "type": "string",
@@ -154,7 +148,7 @@
             },
             "maxItems": 25,
             "default": [],
-            "description": "Up to 25 names or vocabulary terms to favour with Fermion. Use an empty list with ZML."
+            "description": "Up to 25 names or vocabulary terms to favour; no command/file indirection."
           },
           "hotword_lambda": {
             "type": "number",

@@ -6,7 +6,7 @@ Inventory source: fermion-research 0.2.14 installed CLI help, fermion/_speech en
 |---|---|---|---|
 | Phonon-2 word-timed English | transcribe.model=phonon-2 | Model + Generate | Real English audio, segmented 5 s windows; real video through MCP |
 | Phonon-2.5 multilingual | transcribe.model=phonon-2.5 | Model + Generate | Real French audio, 8 s windows, accents preserved |
-| Phonon-2.5 English variant | transcribe.model=phonon-2.5-en | Model selection/install | ZML inference on Colab L4, with identical tokens and timestamps to PyTorch CUDA |
+| Phonon-2.5 English variant | transcribe.model=phonon-2.5-en | Model selection/install | Implemented, no separate inference run |
 | Local compatible directory | transcribe.local_model, register_local_model | Local folder / Register / select | SHA256 + architecture-family validation; fixture tested |
 | CPU and native thread kernels | device=cpu, threads | CPU threads | Actual engine=cpu in reports, non-default 2 threads tested |
 | CUDA container / MLX engines | Unavailable | No GPU option | Excluded: no container ownership or Apple hardware integration in this Tool |
@@ -43,18 +43,6 @@ All business fields and invocation envelopes are exposed through Advanced operat
 
 PyTorch and its specific math dependencies are absent from the Windows base archive. Model installation and optional runtime installation remain separate operations. Linux/macOS installation is not validated. See RuntimeInstallation.md and Validation.md.
 
-
-## Optional Phonon ZML transcription
-
-| Capability | Operation or field | Standalone | Validation |
-|---|---|---|---|
-| Explicit local engine | `transcribe.asr_engine` | Transcription engine selector in Workspace and Media & generation | Public Windows CLI test with a controlled launcher, including export of SRT, WebVTT and JSON |
-| Local weights and verified placement | `CYTOOLS_PHONON_ZML_CONFIG`, `transcribe.model` | Model selector and diagnostics on failure | Target platform and output device checked before publishing, mismatch tested |
-| Overlapping windows, word timestamps and cancellation | `chunk_seconds`, `overlap_seconds`, existing job cancellation | Segmentation settings and cancel action | Word and window timestamps checked at the CLI boundary, with process-tree cancellation and temporary cleanup. The bridge matched separate ZML CUDA runs for all six words and timestamps in a three-window French recording on Colab L4 |
-
-The [configuration guide](../README.md#optional-phonon-zml-runtime) describes the
-prepared weights and engine requirements. Native inference on Windows remains
-to be tested. Fermion provides hotwords and the per-request local model folder.
 
 ## Optional Community-1 speaker analysis (0.5.0)
 
