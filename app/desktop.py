@@ -34,6 +34,15 @@ def restore_form(form,recipe):
     form.clear();form.update(defaults());form.update(recipe["parameters"])
 
 
+def choose_asr_engine(form, widget_id):
+    cyui.property(tr("Transcription engine"))
+    engines = ("fermion", "zml")
+    changed, index = imgui.combo("##" + widget_id, engines.index(form["asr_engine"]),
+                                 [tr("Fermion (CPU)"), tr("Phonon (ZML)")])
+    if changed:
+        form["asr_engine"] = engines[index]
+
+
 def main():
     form=defaults();job=None;subtitle_job=None;message="";frames=0;dialog=None;dialog_kind="";loaded_job=""
     document=None;document_path="";selected=0;cue_text="";cue_start=0.;cue_end=1.;cue_kind=0
@@ -373,6 +382,7 @@ def main():
                     cyui.property(tr('Model'));models=['phonon-2','phonon-2.5','phonon-2.5-en']
                     changed,index=imgui.combo('##quick-model',models.index(form['model']),models)
                     if changed:form['model']=models[index]
+                    choose_asr_engine(form, 'quick-asr-engine')
                     cyui.property(tr('CPU threads'));_,form['threads']=imgui.slider_int('##quick-threads',form['threads'],1,32)
                     cyui.property(tr('Audio track (zero based)'));_,form['audio_stream']=imgui.slider_int('##quick-track',form['audio_stream'],0,31)
                     cyui.property(tr('Identify different speakers'));_,form['diarization']=imgui.checkbox('##quick-diarization',form['diarization'])
@@ -380,10 +390,10 @@ def main():
                     cyui.end_properties()
                 if form['diarization'] and not speaker_panel.ready(form):cyui.callout('warning',tr('Install the selected speaker engine and model in Installation first.'))
                 cyui.text_dim(tr('Phrase captions with original word timings.'))
-                if not runtime_info['ready']:
+                if (form['asr_engine']=='fermion' and not runtime_info['ready']):
                     cyui.callout('warning',tr('PyTorch is not installed. Open Installation to download it before generating subtitles.'))
                     if cyui.button(label('Installation')):view='Installation'
-                with cyui.scoped_disabled(active or not runtime_info['ready'] or not form['media'] or (form['diarization'] and not speaker_panel.ready(form))):
+                with cyui.scoped_disabled(active or (form['asr_engine']=='fermion' and not runtime_info['ready']) or not form['media'] or (form['diarization'] and not speaker_panel.ready(form))):
                     if cyui.primary_button(label('Generate subtitles'),size=(-1,0)):submit('transcribe',dict(form))
                 if cyui.button(label('All generation settings'),size=(-1,0)):view='Media & generation'
                 cyui.end_card()
@@ -410,7 +420,12 @@ def main():
                     changed,index=imgui.combo("##Model",models.index(form["model"]),models)
                     if changed:form["model"]=models[index]
                     cyui.end_properties()
-                imgui.text_wrapped(tr("Phonon-2: English. Phonon-2.5: multilingual including French. CPU inference; no GPU setup needed."))
+                if cyui.begin_properties("##props-ASR engine"):
+                    choose_asr_engine(form, "settings-asr-engine")
+                    cyui.end_properties()
+                imgui.text_wrapped(tr("Phonon-2: English. Phonon-2.5: multilingual including French."))
+                if form["asr_engine"] == "zml":
+                    imgui.text_wrapped(tr("ZML uses the configured weights and device. Clear hotwords and the local model folder, and keep the window plus overlap at or below 30 seconds."))
                 if cyui.begin_properties("##props-CPU threads"):
                     cyui.property(tr('CPU threads'))
                     _,form["threads"]=imgui.slider_int("##CPU threads",form["threads"],1,32)
@@ -510,12 +525,12 @@ def main():
                     if '--ui-test-nvidia-settings' in sys.argv and frames>3:imgui.set_scroll_here_y(.2)
                     if form['diarization'] and not speaker_panel.ready(form):cyui.callout('warning',tr('Install the selected speaker engine and model in Installation first.'))
                     cyui.end_section()
-                with cyui.scoped_disabled(active or not runtime_info['ready'] or not form['media'] or (form['diarization'] and not speaker_panel.ready(form))):
+                with cyui.scoped_disabled(active or (form['asr_engine']=='fermion' and not runtime_info['ready']) or not form['media'] or (form['diarization'] and not speaker_panel.ready(form))):
                     if cyui.primary_button(label('Generate subtitles')):submit('transcribe',dict(form))
                 imgui.same_line()
                 with cyui.scoped_disabled(active or not form['media']):
                     if cyui.button(label('Inspect media')):submit('inspect_media',{'media':form['media'],'audio_stream':form['audio_stream'],'excerpt':True})
-                if not runtime_info['ready']:cyui.callout('warning',tr('PyTorch is not installed. Open Installation to download it before generating subtitles.'))
+                if (form['asr_engine']=='fermion' and not runtime_info['ready']):cyui.callout('warning',tr('PyTorch is not installed. Open Installation to download it before generating subtitles.'))
                 cyui.end_card()
                 if '--ui-test-nvidia-settings' in sys.argv and frames>3:imgui.set_scroll_here_y(1.0)
             elif view=='Subtitle editor':

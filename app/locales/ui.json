@@ -1,4 +1,24 @@
 {
+  "Transcription engine": {
+    "en": "Transcription engine",
+    "fr": "Moteur de transcription"
+  },
+  "Fermion (CPU)": {
+    "en": "Fermion (CPU)",
+    "fr": "Fermion (CPU)"
+  },
+  "Phonon (ZML)": {
+    "en": "Phonon (ZML)",
+    "fr": "Phonon (ZML)"
+  },
+  "Phonon-2: English. Phonon-2.5: multilingual including French.": {
+    "en": "Phonon-2: English. Phonon-2.5: multilingual including French.",
+    "fr": "Phonon-2 : anglais. Phonon-2.5 : multilingue, dont le français."
+  },
+  "ZML uses the configured weights and device. Clear hotwords and the local model folder, and keep the window plus overlap at or below 30 seconds.": {
+    "en": "ZML uses the configured weights and device. Clear hotwords and the local model folder, and keep the window plus overlap at or below 30 seconds.",
+    "fr": "ZML utilise les poids et le périphérique configurés. Videz les mots-clés et le dossier de modèle local, et limitez la fenêtre avec chevauchement à 30 secondes."
+  },
   "    manquant : ": {
     "en": "    missing: ",
     "fr": "    manquant : "

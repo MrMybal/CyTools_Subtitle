@@ -46,6 +46,9 @@ def main(p):
         args += ["-af",filters[p.get("filter","none")],"-ac","1","-ar","16000","-c:a","pcm_s16le","-y",p["destination"]]
         command(args)
         return {"audio":p["destination"]}
+    if task=="infer_zml":
+        from phonon_zml import infer
+        return infer(p)
     if task=="infer":
         # CLI isolates native CPU kernels; a local directory prevents implicit downloads.
         args=[sys.executable,str(Path(__file__).with_name("phonon_cli.py")),"transcribe",p["model_path"],p["audio"],"--json","--threads",str(p["threads"])]

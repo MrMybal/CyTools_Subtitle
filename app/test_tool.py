@@ -78,7 +78,9 @@ def test_private_inputs_export_finish_and_all_document_fields(configured,tmp_pat
         assert not list((tmp_path/"data/inputs").rglob("*.json"))
 
 
-def test_bad_schema_model_and_media(configured,tmp_path):
+def test_bad_schema_model_and_media(configured,tmp_path,monkeypatch):
+    import shared_models
+    monkeypatch.setattr(shared_models, "shared_phonon", lambda root, model: None)
     with tool.create_runtime(tmp_path/"jobs") as r:
         a=actor(r);s=r.create_session(a)["sessionId"]
         with pytest.raises(CyToolError):r.submit(a,s,"transcribe",{"media":"x","chunk_seconds":100})

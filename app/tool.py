@@ -4,6 +4,7 @@ import hashlib
 import math
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 import uuid
 import wave
@@ -15,6 +16,7 @@ import runtime_components
 import diarization
 import nemotron
 import speakers
+import phonon_zml
 
 APP=Path(__file__).resolve().parent
 ROOT=APP.parent
@@ -172,13 +174,28 @@ def create_runtime(data_dir, **options):
     def transcribe(ctx,p):
         if p["diarization"]:diarization_options(p);require_diarization(ctx,p)
         path=source(ctx,p,"media")
-        model_path=p["local_model"] or model_records().get(p["model"],{}).get("path","")
-        if not model_path or not Path(model_path).is_dir():
-            raise CyToolError("ModelNotInstalled","Use Installation > Download / repair, or install_model, before transcription",recoverable=True)
-        if not runtime_components.status(ROOT)["ready"]:
-            raise CyToolError("MissingDependency","Install PyTorch from Installation > Download / repair PyTorch before transcription",recoverable=True)
-        try:verify_model(model_path,ctx.cancellation)
-        except (OSError,ValueError) as exc:raise CyToolError("InvalidModel",str(exc),recoverable=True) from exc
+        zml_config = None
+        if p["asr_engine"] == "zml":
+            if p["local_model"] or p["hotwords"]:
+                raise CyToolError("InvalidParameters", "Phonon ZML uses configured weights and does not accept hotwords or local_model")
+            if p["chunk_seconds"] + p["overlap_seconds"] > 30:
+                raise CyToolError("InvalidParameters", "Phonon ZML requires chunk_seconds plus overlap_seconds of at most 30")
+            if not os.environ.get(phonon_zml.CONFIG_ENV):
+                raise CyToolError("MissingDependency", f"Set {phonon_zml.CONFIG_ENV} to the local ZML configuration", recoverable=True)
+            try:
+                zml_config = phonon_zml.backend_config(p["model"])
+            except (AttributeError, KeyError, TypeError, ValueError, OSError) as exc:
+                raise CyToolError("InvalidConfiguration", f"Invalid {phonon_zml.CONFIG_ENV}: {exc}", recoverable=True) from exc
+            if zml_config is None:
+                raise CyToolError("ModelNotInstalled", f"No Phonon ZML weights configured for {p['model']}", recoverable=True)
+        else:
+            model_path=p["local_model"] or model_records().get(p["model"],{}).get("path","")
+            if not model_path or not Path(model_path).is_dir():
+                raise CyToolError("ModelNotInstalled","Use Installation > Download / repair, or install_model, before transcription",recoverable=True)
+            if not runtime_components.status(ROOT)["ready"]:
+                raise CyToolError("MissingDependency","Install PyTorch from Installation > Download / repair PyTorch before transcription",recoverable=True)
+            try:verify_model(model_path,ctx.cancellation)
+            except (OSError,ValueError) as exc:raise CyToolError("InvalidModel",str(exc),recoverable=True) from exc
         meta=worker(ctx,{"task":"probe","source":str(path)})
         duration=meta["durationSeconds"]
         if p.get('diarization_engine')=='nemotron3' and p['diarization'] and p['nemotron_mode']=='full' and duration>360:raise CyToolError('DurationLimit','Full attention is limited to 360 seconds; use chunked NVIDIA analysis')
@@ -191,31 +208,44 @@ def create_runtime(data_dir, **options):
             words, chunks=[],[]
             with wave.open(str(audio),"rb") as full:
                 duration=full.getnframes()/16000
-                count=math.ceil(duration/p["chunk_seconds"])
-                for index in range(count):
-                    ctx.cancellation.check()
-                    core=index*p["chunk_seconds"]
-                    left=max(0,core-p["overlap_seconds"]/2)
-                    right=min(duration,core+p["chunk_seconds"]+p["overlap_seconds"]/2)
-                    clip=ctx.path("intermediates/chunk.wav")
-                    full.setpos(round(left*16000))
-                    with wave.open(str(clip),"wb") as target:
-                        target.setparams((1,2,16000,0,"NONE","not compressed"))
-                        target.writeframes(full.readframes(round((right-left)*16000)))
-                    ctx.progress(5+90*index/count,currentStep=f"Transcribing window {index+1}/{count}",currentStepIndex=index+1,stepCount=count)
-                    output=worker(ctx,{"task":"infer","model_path":model_path,"audio":str(clip),"threads":p["threads"],"hotwords":p["hotwords"],"hotword_lambda":p["hotword_lambda"]})
-                    chunks.append({"start":left,"end":right,"engine":output.get("engine"),"backend":output.get("backend")})
-                    for word in output.get("words") or []:
-                        start=float(word["start"])+left
-                        end=float(word["end"])+left
-                        if not all(math.isfinite(t) for t in (start,end)) or end<start: raise CyToolError("InvalidTiming","Non-finite or reversed word timing from Phonon")
-                        center=(start+end)/2
-                        if not core<=center<min(duration,core+p["chunk_seconds"]): continue
-                        text=word.get("text",word.get("word",""))
-                        if text.strip(): words.append({"text":text,"start":round(max(left,start),3),"end":round(min(duration,max(end,start+.04)),3)})
+            placement = None
+            if zml_config is not None:
+                ctx.progress(5, currentStep="Transcribing with Phonon ZML")
+                with TemporaryDirectory(prefix="phonon-zml-", dir=audio.parent) as scratch:
+                    output = worker(ctx, {"task": "infer_zml", "config": zml_config, "scratch": scratch,
+                                          "audio": str(audio), "duration": duration, "threads": p["threads"],
+                                          "chunk_seconds": p["chunk_seconds"], "overlap_seconds": p["overlap_seconds"]},
+                                    7200)
+                words, chunks, placement = output["words"], output["chunks"], output["placement"]
+            else:
+                with wave.open(str(audio), "rb") as full:
+                    count=math.ceil(duration/p["chunk_seconds"])
+                    for index in range(count):
+                        ctx.cancellation.check()
+                        core=index*p["chunk_seconds"]
+                        left=max(0,core-p["overlap_seconds"]/2)
+                        right=min(duration,core+p["chunk_seconds"]+p["overlap_seconds"]/2)
+                        clip=ctx.path("intermediates/chunk.wav")
+                        full.setpos(round(left*16000))
+                        with wave.open(str(clip),"wb") as target:
+                            target.setparams((1,2,16000,0,"NONE","not compressed"))
+                            target.writeframes(full.readframes(round((right-left)*16000)))
+                        ctx.progress(5+90*index/count,currentStep=f"Transcribing window {index+1}/{count}",currentStepIndex=index+1,stepCount=count)
+                        output=worker(ctx,{"task":"infer","model_path":model_path,"audio":str(clip),"threads":p["threads"],"hotwords":p["hotwords"],"hotword_lambda":p["hotword_lambda"]})
+                        chunks.append({"start":left,"end":right,"engine":output.get("engine"),"backend":output.get("backend")})
+                        for word in output.get("words") or []:
+                            start=float(word["start"])+left
+                            end=float(word["end"])+left
+                            if not all(math.isfinite(t) for t in (start,end)) or end<start: raise CyToolError("InvalidTiming","Non-finite or reversed word timing from Phonon")
+                            center=(start+end)/2
+                            if not core<=center<min(duration,core+p["chunk_seconds"]): continue
+                            text=word.get("text",word.get("word",""))
+                            if text.strip(): words.append({"text":text,"start":round(max(left,start),3),"end":round(min(duration,max(end,start+.04)),3)})
             words.sort(key=lambda w:w["start"])
             # Ownership by word midpoint prevents overlap-window duplication; retain every accepted word.
             doc={"format":"cytools-subtitles","schemaVersion":1,"model":p["model"],"device":"cpu","media":meta,"words":words,"chunks":chunks,"parameters":{k:v for k,v in p.items() if k not in ("media","local_model")},"cues":subtitles.layout(words,**{k:p[k] for k in ("max_chars","max_lines","max_duration","pause")})}
+            if placement is not None:
+                doc.update(device=placement["device"], placement=placement)
             if p['diarization']:
                 # Use unfiltered audio for voice identity; voice filtering can alter timbre.
                 identity_audio=audio
