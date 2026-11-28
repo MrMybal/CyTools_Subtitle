@@ -23,7 +23,9 @@ class NativeCommunicationTests(unittest.TestCase):
      result=runtime.wait(actor,job['jobId'])
      self.assertEqual(result['state'],'Completed',result.get('error'))
      status=result['outputs']
-     self.assertEqual(status['native'],{'abi':1,'version':'0.14.1','cymcp':'0.7.1','modelHubClientRevision':'3c69e5fd0b87d1e4640a6147d0120ff8c0d6a32e','cymcpRevision':'34d4bcae126bc83d1a2925b5047dac36e3d09d92'})
+     bundled=json.loads((APP/'packages/native-core.json').read_text('utf-8'))
+     keys=('version','cymcp','cymcpRevision','modelHubClientRevision')
+     self.assertEqual(status['native'],{'abi':1,**{key:bundled[key] for key in keys}})
      self.assertEqual(status['operations'],runtime.descriptor['operations'])
      self.assertTrue(status['taskFiles']['exportBeforeFinish'])
     self.assertTrue(runtime.get_job(actor,job['jobId'])['artifactsDeleted'])

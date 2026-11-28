@@ -167,9 +167,11 @@
     "installation": {
       "headings": [
         "start",
+        "cyinstaller-releases",
         "models",
         "storage",
-        "shared-models"
+        "shared-models",
+        "parakeet"
       ],
       "locale": "fr"
     },
@@ -392,6 +394,7 @@
     },
     "troubleshooting": {
       "headings": [
+        "first-check",
         "installation",
         "jobs",
         "outputs"

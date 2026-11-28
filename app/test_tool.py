@@ -251,3 +251,39 @@ def test_failed_optional_runtime_probe_preserves_previous_installation(tmp_path,
     monkeypatch.setattr(components.subprocess,"run",installer_then_failed_probe)
     with pytest.raises(subprocess.CalledProcessError):components.install(tmp_path,base/"candidate")
     assert marker.read_bytes()==original and components.active_directory(tmp_path)==previous
+
+
+def test_parakeet_token_timings_preserve_words_and_punctuation():
+    import parakeet
+    pieces = [
+        {"token": " Bon", "start": .08, "end": .16},
+        {"token": "jour", "start": .16, "end": .32},
+        {"token": ",", "start": .32, "end": .32},
+        {"token": " à", "start": .40, "end": .48},
+        {"token": " tous.", "start": .56, "end": .72},
+    ]
+    assert parakeet.word_timings(pieces, .68) == [
+        {"text": "Bonjour,", "start": .08, "end": .32},
+        {"text": "à", "start": .40, "end": .48},
+        {"text": "tous.", "start": .56, "end": .68},
+    ]
+
+
+def test_parakeet_requires_explicit_licence_and_compatible_settings(configured, tmp_path):
+    import parakeet
+    media = tmp_path / "unused.wav"
+    with wave.open(str(media), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        audio.writeframes(bytes(32000))
+    with tool.create_runtime(tmp_path/"jobs") as runtime:
+        client = runtime.authenticate(runtime.create_client("Test", ["network"])["token"])
+        session = runtime.create_session(client)["sessionId"]
+        job = run(runtime, client, session, "install_model", {"model": parakeet.MODEL_ID})
+        assert job["error"]["code"] == "LicenseAcceptanceRequired"
+        assert job["error"]["technicalDetails"]["source"] == parakeet.PAGE
+        for extra in ({"hotwords": ["test"]},
+                      {"chunk_seconds": 28, "overlap_seconds": 4}):
+            job = run(runtime, client, session, "transcribe", {
+                "model": parakeet.MODEL_ID, "media": str(media), **extra,
+            })
+            assert job["error"]["code"] == "InvalidParameters"

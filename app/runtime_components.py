@@ -58,17 +58,30 @@ def install(root, destination):
     root = Path(root).resolve()
     destination = Path(destination).resolve()
     base = (root / "runtime/components/pytorch").resolve()
-    if sys.platform != "win32" or sys.version_info[:2] != (3, 11):
-        raise RuntimeError("The guided PyTorch installer supports Windows CPython 3.11 only.")
+    supported = ((sys.platform == "win32" and sys.version_info[:2] == (3, 11))
+                 or (sys.platform == "linux" and sys.version_info[:2] == (3, 12)
+                     and os.uname().machine == "x86_64"))
+    if not supported:
+        raise RuntimeError("The guided PyTorch installer supports Windows CPython 3.11 or Linux x86-64 CPython 3.12.")
     if not destination.is_relative_to(base) or destination == base or destination.exists():
         raise ValueError("Expected a new private component directory.")
     wheel = root / "app/packages" / PIP_WHEEL
     if hashlib.sha256(wheel.read_bytes()).hexdigest() != PIP_SHA256:
         raise RuntimeError("The bundled installer wheel failed SHA256 verification.")
     destination.mkdir(parents=True)
+    packages = dict(PACKAGES)
+    runtime_spec = []
+    if sys.platform == "linux":
+        packages.pop("torch")
+        runtime_spec = [
+            "torch @ https://download-r2.pytorch.org/whl/cpu/"
+            "torch-2.14.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+            "#sha256=5a6363570c753812540a05eb82380e329469cbe668643e88111414c12627711f"
+        ]
     args = ["install", "--isolated", "--keyring-provider", "disabled", "--disable-pip-version-check",
             "--index-url", "https://pypi.org/simple", "--only-binary=:all:", "--no-deps", "--no-compile",
-            "--target", str(destination), *[name + "==" + version for name, version in PACKAGES.items()]]
+            "--target", str(destination), *[name + "==" + version for name, version in packages.items()],
+            *runtime_spec]
     bootstrap = "import sys;sys.path.insert(0," + repr(str(wheel)) + ");from pip._internal.cli.main import main;raise SystemExit(main(" + repr(args) + "))"
     subprocess.run([sys.executable, "-c", bootstrap], stdout=sys.stderr, stderr=sys.stderr, check=True,
                    creationflags=0x08000000 if os.name == "nt" else 0)

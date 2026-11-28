@@ -1,4 +1,9 @@
 <table width="100%">
+
+## Install and update with CyInstaller
+
+Download the Windows setup, Linux .run or Debian package from [GitHub Releases](https://github.com/MrMybal/CyTools_Subtitle/releases/latest). Extract the complete platform portable ZIP to run it from a writable folder. Open Updates in the app to launch the CyInstaller engine belonging to this copy. The engine uses HTTPS and SHA-256 in GitHub mode. Use a new directory for a copy that predates CyInstaller and transfer your backed-up data folder after closing both copies.
+
   <tr>
     <td width="300" align="left" valign="top">
       <a href="website/README.md#build-and-preview">Website (local build)</a><br>
@@ -36,7 +41,7 @@ Transcribe local media, review word timing and edit captions with a synchronised
 
 ### Local transcription
 
-Phonon transcription produces text and word timestamps from compatible local audio or video. Install the transcription runtime and model separately, then inspect the output in the application.
+Phonon and [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) transcribe local audio or video with word timestamps. In **Installation**, select a model, review its licence and download it. Parakeet supports French and English, runs on the CPU and reuses an exact copy already registered in CyModelHub.
 
 ### Review & correction
 
@@ -73,7 +78,7 @@ The published application build is **Windows x64**. The portable ZIP includes it
 
 No machine Python is needed just to open the portable application. Source setup and some optional engine installers require additional tools such as Git. Keep the full release folder; the standalone `.exe` or an `app` update ZIP alone is not a complete installation.
 
-Private GitHub repository: downloads require an authorised account. Windows x64 is tested; Linux and macOS remain unvalidated. Transcription runs on CPU. Optional NVIDIA speaker analysis can use CPU or CUDA. Translation and neural source separation are not implemented. Model access may require accepting provider terms.
+Private GitHub repository: downloads require an authorised account. Windows x64 and Ubuntu 24.04 x86-64 in WSL 2 are tested. The Linux validation covers the interface, CLI, MCP, media inspection and Parakeet on CPU. macOS remains unvalidated. Transcription runs on CPU. Optional NVIDIA speaker analysis can use CPU or CUDA. Translation and neural source separation are not implemented. Model access may require accepting provider terms.
 
 This repository and its downloads require an authorised GitHub account. The in-app public-release downloader cannot authenticate a private release; download with your browser. The complete offline CyDoc reader ships in `app/Documentation/`.
 
@@ -111,8 +116,8 @@ The exact base requirements are in [app/requirements.txt](app/requirements.txt).
 
 | Library · source | License · terms | Use / scope |
 | --- | --- | --- |
-| [CyToolsCore 0.14.1](https://github.com/MrMybal/CyToolsCore) | [MIT](LICENCES/CyToolsCore-MIT.txt) | SDK/runtime: jobs, sessions, resources, CLI and MCP. |
-| [CyMCPSDK 0.7.1](https://github.com/MrMybal/CyMCPSDK) | [MIT](LICENCES/CyMCPSDK-MIT.txt) | Native CLI, JSONL, HTTP and MCP. |
+| [CyToolsCore 0.14.2](https://github.com/MrMybal/CyToolsCore) | [MIT](LICENCES/CyToolsCore-MIT.txt) | SDK/runtime: jobs, sessions, resources, CLI and MCP. |
+| [CyMCPSDK 0.7.5](https://github.com/MrMybal/CyMCPSDK) | [MIT](LICENCES/CyMCPSDK-MIT.txt) | Native CLI, JSONL, HTTP and MCP. |
 | [CyUI 1.2.0](https://github.com/MrMybal/CyUI) | [MIT](LICENCES/CyUI-MIT.txt) | Selected bundled Python UI modules. |
 | [CyDoc 0.1.0](https://github.com/MrMybal/CyDoc) | [MIT](LICENCES/CyDoc-MIT.txt) | Bundled offline reader; Node/npm are authoring/build tools only. |
 | [Dear ImGui / imgui-bundle](https://github.com/pthom/imgui_bundle) | [MIT + component notices](https://github.com/pthom/imgui_bundle/blob/main/LICENSE) | Desktop renderer and its bundled native components. |
@@ -146,9 +151,9 @@ This table indexes the main components; it does not replace their complete trans
 
 ## Native AI communication
 
-CyToolsCore **0.12.0** uses **CyMCPSDK 0.7.1** for native CLI, JSONL, HTTP and MCP. Discover all effective options with `ai_communication_status` (`includeOperations: true`). Export wanted task results before cleanup. This first migration requires the full Windows package; application-only updates are for installations that already have the native runtime.
+CyToolsCore **0.12.0** uses **CyMCPSDK 0.7.5** for native CLI, JSONL, HTTP and MCP. Discover all effective options with `ai_communication_status` (`includeOperations: true`). Export wanted task results before cleanup. This first migration requires the full Windows package; application-only updates are for installations that already have the native runtime.
 
-Source-build dependency: `app/packages/cytools_core-0.14.1-py3-none-win_amd64.whl`. See [developer instructions](app/README.md) for native builds.
+Source-build dependency: `app/packages/cytools_core-0.14.2-py3-none-win_amd64.whl`. See [developer instructions](app/README.md) for native builds.
 
 
 ## Local MCP access
@@ -182,7 +187,11 @@ validated platform for this update; Linux/macOS native builds require target val
 
 ## Shared models with CyModelHub
 
-CyToolsCore 0.14.1 registers the application's detected local models with CyModelHub
+CyToolsCore 0.14.2 registers the application's detected local models with CyModelHub
 in the background at startup. The application can read verified compatible weights at
 their shared paths. Use Options to inspect or refresh the catalogue, or use
 `model_hub_sync_status` and `model_hub_sync` through CLI/MCP. Install CyModelHub separately.
+
+[CyEIP local and remote engines](app/Docs/EnginePeer.md).
+
+[First steps in the offline manual](app/Documentation/Documentation.html#/en/overview/getting-started). In the application, press **F1** for local help.

@@ -1,14 +1,14 @@
 ---
 id: operation-register-local-model
 title: register_local_model
-description: Verify and reference a local Phonon-2 family directory in place; no weights copied, no LoRA. Used by localmodel in transcribe.
+description: Verify a local Phonon-family folder or the pinned NVIDIA Parakeet files and reference them in place.
 section: Reference
 order: 200
 parent: operations
-revision: 8e5fb184f875731f
+revision: e9fd21216e2e413b
 ---
 
-Verify and reference a local Phonon-2 family directory in place; no weights copied, no LoRA. Used by local_model in transcribe.
+Verify a local Phonon-family folder or the pinned NVIDIA Parakeet files and reference them in place.
 
 ## Parameters {#contract}
 
@@ -16,7 +16,7 @@ Verify and reference a local Phonon-2 family directory in place; no weights copi
 |---|---|---|---|
 | `path` | `string` | Yes | See the operation parameters.  |
 | `name` | `string` | Yes | See the operation parameters.  |
-| `model` | `string` | No | See the operation parameters. `default="phonon-2"`, `enum=["phonon-2", "phonon-2.5", "phonon-2.5-en"]` |
+| `model` | `string` | No | Phonon-2 and Phonon-2.5-en are English models. Phonon-2.5 and Parakeet v3 are multilingual. `default="phonon-2"`, `enum=["phonon-2", "phonon-2.5", "phonon-2.5-en", "parakeet-tdt-0.6b-v3"]` |
 | `license` | `string` | No | See the operation parameters. `default="Not declared"` |
 | `source` | `string` | No | See the operation parameters. `default=""` |
 ## Returns {#returns}
@@ -41,3 +41,5 @@ Verify and reference a local Phonon-2 family directory in place; no weights copi
 ```powershell
 runtime\python\Scripts\python.exe app\tool.py describe-operation register_local_model
 ```
+
+[Install the official Parakeet model](doc:installation#parakeet).

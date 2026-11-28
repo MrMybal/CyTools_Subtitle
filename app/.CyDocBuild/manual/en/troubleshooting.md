@@ -5,8 +5,14 @@ description: Find a failed installation or operation and preserve useful results
 section: Guide
 order: 70
 parent: overview
-revision: 098183211ad5bb4f
+previous: guide-lisez-moi
+next:
+revision: cce08ce23512eb42
 ---
+
+## Parakeet is installed but transcription will not start {#first-check}
+
+Check the private CPU PyTorch runtime and the model’s audio dependencies in **Installation**. For Parakeet, the chunk plus overlap must fit within 30 seconds. Retry on a short clip and check the application log if the job fails.
 
 ## A model or engine is unavailable {#installation}
 

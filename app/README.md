@@ -1,6 +1,6 @@
 # CyTools_Subtitle 0.7.0
 
-Local Phonon subtitles, word timing, native audio/video preview, cue editor and MCP API. Built with the actual CyToolsCore 0.14.1 MIT wheel, without copying its runtime sources. No media, UI or ML imports enter the Core.
+Local Phonon subtitles, word timing, native audio/video preview, cue editor and MCP API. Built with the actual CyToolsCore 0.14.2 MIT wheel, without copying its runtime sources. No media, UI or ML imports enter the Core.
 
 ## Desktop
 
@@ -13,6 +13,24 @@ The CyUI interface provides a sidebar workspace, resizable preview/inspector col
 The Windows portable release includes Python and media/UI dependencies; PyTorch is downloaded separately from Installation: extract the complete archive, then launch ../CyTools_Subtitle.exe. Source checkouts require install.ps1 first. English is the default; French is selectable in Options. Select an audio/video source and Generate subtitles. The player streams decoding off the UI thread, overlays active captions and supports pause/seek. Source and preview pixel dimensions are displayed. The editor changes individual cue text/start/end, shifts the track, adds sound captions and exports SRT/VTT/JSON. Reflow explicitly rebuilds speech from original word timings, replacing manual speech edits while preserving sound captions.
 
 Phonon-2 and Phonon-2.5 English: English only. Phonon-2.5: multilingual, including French. Phonon does not translate or classify background sounds. Speaker attribution is available through optional Community-1 (CPU) or NVIDIA Nemotron 3 (CPU/CUDA) components. Phonon transcription remains CPU-only; NVIDIA device selection applies to voice analysis. LoRA is unsupported. Voice filtering is highpass/lowpass plus FFT denoise, not neural vocal separation.
+
+### NVIDIA Parakeet TDT 0.6B v3
+
+In **Installation**, select **NVIDIA Parakeet TDT 0.6B v3**, review its CC-BY-4.0
+licence and choose **Download / resume / repair model**. The Tool checks whether
+CyModelHub already has the exact files before downloading about 2.5 GB of official
+NVIDIA weights. The same action installs the private audio component if needed.
+Use **Download / repair PyTorch** separately when the CPU runtime is missing.
+
+Select the model in **Workspace** or **Media & generation**. It detects the
+language automatically, including English and French, and produces native
+word timings for SRT, VTT and JSON. Use at most 30 seconds per window including
+overlap. Hotwords, LoRA and Phonon ZML are unavailable with this model.
+
+For CLI and MCP, pass `"model": "parakeet-tdt-0.6b-v3"` to `transcribe`,
+`install_model` or `register_local_model`. Set `license_accepted` when installing
+after reviewing the licence. `local_model` may point to the complete pinned
+Safetensors folder. Weights are excluded from application packages.
 
 The model receives sequential bounded WAV windows, with overlap and word-midpoint ownership at boundaries. A window is deleted/reused rather than accumulating complete recording tensors. Transcription errors and boundary omissions/repetitions remain possible: review the result. Decoder timing uses native frame resolution; no timing precision or transcript completeness guarantee. Truncated inference fails explicitly and requests shorter windows.
 
@@ -50,7 +68,7 @@ Install operations require the authenticated network permission and explicit pub
 
 ## Installation / updates
 
-The local runtime uses the real wheel in app/packages. install.ps1 creates a private venv at its final path using Python 3.11, then installs the pinned Windows base requirements without PyTorch. Install PyTorch through Installation before inference. The full requirements.txt remains available for development environments. install.sh is provided for Linux but unvalidated. Local venvs are not portable; model weights and environments are excluded from source releases.
+The local runtime uses the real wheel in app/packages. install.ps1 creates a private venv at its final path using Python 3.11, then installs the pinned Windows base requirements without PyTorch. Install PyTorch through Installation before inference. The full requirements.txt remains available for development environments. On Linux x86-64, install.sh takes the built CyToolsCore 0.14.2 Linux wheel and uses Python 3.12. The guided Installation tab installs the private CPU runtime when needed. Local venvs are not portable; model weights and environments are excluded from source releases.
 
 Model catalog pins are copied from fermion-research==0.2.14 into model-catalog.json. The upstream downloader verifies archive hashes and supports retries; the Tool additionally hashes the local container against packed_manifest.json. Repair preserves damaged managed weights in a neighbouring .invalid-* directory. References require config.json, packed_manifest.json and matching model.fermion for the Phonon-2 family. No LoRA. Configurations contain only references, never weights/secrets. Changing shared cache settings never moves models, Python, PyTorch libraries or the system driver.
 
@@ -62,7 +80,7 @@ Private Python: -m pytest app/test_tool.py -q. app/validate_delivery.py runs act
 
 Copyright (c) 2026 Cyberalien. CyTools_Subtitle is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only); see LICENSE for the complete terms. The CyToolsCore SDK remains MIT.
 
-Windows x64 validated locally. Linux/macOS Unknown. Component declarations and full installed notices: licenses.json, LICENCES/, LICENSE and LICENSE-CyToolsCore.txt. Model weights keep CC-BY-4.0; the Phonon runtime keeps Apache-2.0; FFmpeg builds retain their GPL/LGPL obligations.
+Windows x64 validated locally. Ubuntu 24.04 x86-64 WSL 2 validated for the interface, SDK/CLI/MCP, media inspection and the Parakeet CPU path; macOS remains unvalidated. Component declarations and full installed notices: licenses.json, LICENCES/, LICENSE and LICENSE-CyToolsCore.txt. Model weights keep CC-BY-4.0; the Phonon runtime keeps Apache-2.0; FFmpeg builds retain their GPL/LGPL obligations.
 
 
 ## Timing corrections in 0.2.0
@@ -114,7 +132,7 @@ CyUI 1.2.0 uses the [MIT license](https://github.com/MrMybal/CyUI/blob/ff023e646
 Windows x64 source installation uses the pinned native platform wheel:
 
 ```powershell
-python -m pip install "cytools-core==0.14.1" --find-links app/packages
+python -m pip install "cytools-core==0.14.2" --find-links app/packages
 ```
 
 The same wheel and SHA-256 are included in `app/packages/native-core.json`.
@@ -143,7 +161,7 @@ Open a WAV with **Open media** or drop it into the workspace. The player display
 
 ## Shared models with CyModelHub
 
-CyToolsCore 0.14.1 registers the application's detected local models with CyModelHub
+CyToolsCore 0.14.2 registers the application's detected local models with CyModelHub
 in the background at startup. The application can read verified compatible weights at
 their shared paths. Use Options to inspect or refresh the catalogue, or use
 `model_hub_sync_status` and `model_hub_sync` through CLI/MCP. Install CyModelHub separately.

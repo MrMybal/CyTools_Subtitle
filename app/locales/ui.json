@@ -8255,10 +8255,6 @@
     "en": "Copy job and outputs",
     "fr": "Copier le job et ses sorties"
   },
-  "Local subtitles · Phonon · SRT / VTT": {
-    "en": "Local subtitles · Phonon · SRT / VTT",
-    "fr": "Sous-titres locaux · Phonon · SRT / VTT"
-  },
   "Media & generation": {
     "en": "Media & generation",
     "fr": "Média et génération"
@@ -9474,5 +9470,93 @@
   "Synchronization failed": {
     "en": "Synchronization failed",
     "fr": "Échec de la synchronisation"
+  },
+  "Compute engines (CyEIP)": {
+    "en": "Compute engines (CyEIP)",
+    "fr": "Moteurs de calcul (CyEIP)"
+  },
+  "Last engine provider": {
+    "en": "Last engine provider",
+    "fr": "Dernier fournisseur de calcul"
+  },
+  "Engine execution": {
+    "en": "Engine execution",
+    "fr": "Exécution du moteur"
+  },
+  "Local": {
+    "en": "Local",
+    "fr": "Local"
+  },
+  "Remote peer": {
+    "en": "Remote peer",
+    "fr": "Machine distante"
+  },
+  "Peer address (wss://)": {
+    "en": "Peer address (wss://)",
+    "fr": "Adresse de l’hôte (wss://)"
+  },
+  "Host TLS fingerprint": {
+    "en": "Host TLS fingerprint",
+    "fr": "Empreinte TLS de l’hôte"
+  },
+  "Set CYTOOLS_ENGINE_PEER_TOKEN in the application environment.": {
+    "en": "Set CYTOOLS_ENGINE_PEER_TOKEN in the application environment.",
+    "fr": "Définissez CYTOOLS_ENGINE_PEER_TOKEN dans l’environnement de l’application."
+  },
+  "If the host is unavailable, select Local and restart to retry.": {
+    "en": "If the host is unavailable, select Local and restart to retry.",
+    "fr": "Si l’hôte est indisponible, choisissez Local puis redémarrez pour réessayer."
+  },
+  "Save engine settings (restart required)": {
+    "en": "Save engine settings (restart required)",
+    "fr": "Enregistrer les réglages du moteur (redémarrage requis)"
+  },
+  "Transformers (CPU)": {
+    "en": "Transformers (CPU)",
+    "fr": "Transformers (CPU)"
+  },
+  "NVIDIA Parakeet recognises 25 languages, including French and English. Use windows of at most 30 seconds including overlap.": {
+    "en": "NVIDIA Parakeet recognises 25 languages, including French and English. Use windows of at most 30 seconds including overlap.",
+    "fr": "NVIDIA Parakeet reconnaît 25 langues, dont le français et l’anglais. Utilisez des fenêtres de 30 secondes maximum, chevauchement inclus."
+  },
+  "Select the official NVIDIA Parakeet folder. Hotwords and LoRA are unavailable.": {
+    "en": "Select the official NVIDIA Parakeet folder. Hotwords and LoRA are unavailable.",
+    "fr": "Sélectionnez le dossier officiel NVIDIA Parakeet. Les mots-clés et les LoRA sont indisponibles."
+  },
+  "Transcribing with NVIDIA Parakeet": {
+    "en": "Transcribing with NVIDIA Parakeet",
+    "fr": "Transcription avec NVIDIA Parakeet"
+  },
+  "Downloading NVIDIA Parakeet": {
+    "en": "Downloading NVIDIA Parakeet",
+    "fr": "Téléchargement de NVIDIA Parakeet"
+  },
+  "Verifying NVIDIA Parakeet": {
+    "en": "Verifying NVIDIA Parakeet",
+    "fr": "Vérification de NVIDIA Parakeet"
+  },
+  "Official NVIDIA weights: CC-BY-4.0. About 2.5 GB. Includes an optional audio component. Reuses exact models from CyModelHub.": {
+    "en": "Official NVIDIA weights: CC-BY-4.0. About 2.5 GB. Includes an optional audio component. Reuses exact models from CyModelHub.",
+    "fr": "Poids officiels NVIDIA sous CC-BY-4.0. Environ 2,5 Go. Inclut un composant audio facultatif et réutilise les modèles identiques dans CyModelHub."
+  },
+  "Installing Parakeet audio dependencies": {
+    "en": "Installing Parakeet audio dependencies",
+    "fr": "Installation des dépendances audio de Parakeet"
+  },
+  "Use Installation > Download / resume / repair model to install Parakeet audio dependencies": {
+    "en": "Use Installation > Download / resume / repair model to install Parakeet audio dependencies",
+    "fr": "Dans Installation, utilisez Télécharger / reprendre / réparer le modèle pour installer les dépendances audio de Parakeet"
+  },
+  "NVIDIA Parakeet requires windows including overlap of at most 30 seconds": {
+    "en": "NVIDIA Parakeet requires windows including overlap of at most 30 seconds",
+    "fr": "NVIDIA Parakeet nécessite des fenêtres de 30 secondes maximum, chevauchement inclus"
+  },
+  "NVIDIA Parakeet does not support ZML or hotwords": {
+    "en": "NVIDIA Parakeet does not support ZML or hotwords",
+    "fr": "NVIDIA Parakeet ne prend pas en charge ZML ni les mots-clés"
+  },
+  "Local subtitles · SRT / VTT / JSON": {
+    "en": "Local subtitles · SRT / VTT / JSON",
+    "fr": "Sous-titres locaux · SRT / VTT / JSON"
   }
 }

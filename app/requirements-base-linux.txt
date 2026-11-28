@@ -1,0 +1,15 @@
+# CyUI 1.2.0 is vendored selectively; verify app/cyui-source.json with app/sync_cyui.py.
+cytools-core==0.14.2 ; sys_platform == "win32"
+cytools-core==0.14.2 ; sys_platform != "win32"
+imgui-bundle==1.93.0
+av==18.1.0
+sounddevice==0.5.6
+imageio-ffmpeg==0.6.0
+Pillow==13.0.0
+scipy==1.17.1
+transformers==5.20.2
+zstandard==0.25.0
+soundfile==0.14.0
+numpy==2.4.6
+huggingface_hub>=0.23
+safetensors>=0.8,<1

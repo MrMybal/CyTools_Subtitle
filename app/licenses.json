@@ -25,7 +25,7 @@
   },
   {
     "kind": "SDK",
-    "name": "CyToolsCore 0.14.1",
+    "name": "CyToolsCore 0.14.2",
     "license": "MIT",
     "url": "https://github.com/MrMybal/CyToolsCore"
   },
@@ -109,5 +109,24 @@
     "license": "MIT",
     "url": "https://github.com/MrMybal/CyDoc",
     "notes": "Local documentation reader; full license in LICENCES/CyDoc-MIT.txt. Build dependencies are not required for reading."
+  },
+  {
+    "kind": "Model",
+    "name": "NVIDIA Parakeet TDT 0.6B v3",
+    "license": "CC-BY-4.0",
+    "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+  },
+  {
+    "kind": "Dependency",
+    "name": "Hugging Face Transformers",
+    "license": "Apache-2.0",
+    "url": "https://github.com/huggingface/transformers"
+  },
+  {
+    "kind": "Dependency",
+    "name": "librosa",
+    "license": "ISC",
+    "url": "https://librosa.org/",
+    "notes": "Optional audio frontend for NVIDIA Parakeet."
   }
 ]

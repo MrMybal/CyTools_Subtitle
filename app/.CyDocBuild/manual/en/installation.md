@@ -5,12 +5,18 @@ description: Prepare the runtime, engines and optional models.
 section: Guide
 order: 5
 parent: overview
-revision: fc3ea53cae4546a2
+previous: overview#getting-started
+next: guide-lisez-moi
+revision: 10b057948885d138
 ---
 
 ## Start the application {#start}
 
 Open `CyTools_Subtitle.exe` on Windows. If the private runtime is missing, follow the installation steps in [Features and installation](doc:guide-readme). Launchers and engine requirements differ by application; do not assume that a copied source folder is a portable installation.
+
+### Install and update with CyInstaller {#cyinstaller-releases}
+
+Get the Windows setup or the Linux .run/.deb from [GitHub Releases](https://github.com/MrMybal/CyTools_Subtitle/releases/latest). The complete portable ZIP contains its own updater and runs from a writable folder. Open **Updates** to use that copy’s local CyInstaller engine. It verifies GitHub downloads over HTTPS with SHA-256. The Debian package uses APT and keeps this Tool’s working data in the user’s XDG data directory. Use a separate directory for the first installation when replacing a release published before CyInstaller and keep an external backup of data.
 
 ## Engines and models {#models}
 
@@ -32,3 +38,9 @@ or refresh the catalogue. Existing models remain usable when the Hub is unavaila
 
 Through CLI/MCP, use `model_hub_sync_status` to read the report, `model_hub_sync`
 to refresh and `model_hub_check` to check a model's availability and integrity.
+
+## NVIDIA Parakeet TDT 0.6B v3 {#parakeet}
+
+In **Installation**, select the official NVIDIA model, review CC BY 4.0 and choose **Download / resume / repair model**. Allow about 2.5 GB for weights if CyModelHub has no exact copy. This action also installs the private audio dependencies. Install the private CPU PyTorch runtime separately if missing.
+
+In **Media & generation**, choose Parakeet and import a short clip. The model detects the spoken language, including English and French. Use a window and overlap of at most 30 seconds combined. The caption editor retains the model’s word timings in the JSON export.

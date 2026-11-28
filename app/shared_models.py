@@ -33,9 +33,18 @@ def detect_local_models():
     import tool
     import diarization
     import nemotron
+    import parakeet
     found = []
+    paths = {parakeet.directory(tool.ROOT)}
     for key, item in tool.model_records().items():
-        if item.get('path') and (record := discovered(item['path'], phonon_contract(tool.ROOT, key, item))):
+        if not item.get('path'):
+            continue
+        if item.get('model', key) == parakeet.MODEL_ID:
+            paths.add(Path(item['path']).resolve())
+        elif record := discovered(item['path'], phonon_contract(tool.ROOT, key, item)):
+            found.append(record)
+    for path in sorted(paths):
+        if record := discovered(path, parakeet.contract()):
             found.append(record)
     diar = diarization.model_record(tool.ROOT)
     if diar.get('path') and (record := discovered(diar['path'], diarization_contract(tool.ROOT))):

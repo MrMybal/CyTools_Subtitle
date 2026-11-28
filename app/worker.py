@@ -46,6 +46,13 @@ def main(p):
         args += ["-af",filters[p.get("filter","none")],"-ac","1","-ar","16000","-c:a","pcm_s16le","-y",p["destination"]]
         command(args)
         return {"audio":p["destination"]}
+    if task=="install_parakeet_audio":
+        from parakeet import install_audio
+        return install_audio(p["root"], p["destination"])
+    if task=="infer_parakeet":
+        from parakeet import activate_audio, transcribe
+        activate_audio(Path(__file__).resolve().parents[1])
+        return transcribe(p)
     if task=="infer":
         # CLI isolates native CPU kernels; a local directory prevents implicit downloads.
         args=[sys.executable,str(Path(__file__).with_name("phonon_cli.py")),"transcribe",p["model_path"],p["audio"],"--json","--threads",str(p["threads"])]

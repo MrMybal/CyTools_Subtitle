@@ -1,5 +1,9 @@
 # CyTools Subtitle — version notes
 
+## 0.7.5
+
+Add the official NVIDIA Parakeet TDT 0.6B v3 model for CPU transcription with word timings. The guided installation can reuse the exact weights in CyModelHub.
+
 ## 0.7.4
 
 Register detected local models with CyModelHub on startup and reuse verified shared paths.

@@ -3,8 +3,8 @@
   "protocolVersion": "1.0",
   "id": "cy.tools.subtitle",
   "name": "CyTools_Subtitle",
-  "version": "0.7.4",
-  "description": "Local Phonon subtitles with word timing, bounded audio processing, media preview and MCP editing.",
+  "version": "0.7.6",
+  "description": "Local Phonon and NVIDIA Parakeet subtitles with word timing, audio and video preview, and MCP editing.",
   "vendor": "Cyberalien",
   "author": "Cyberalien",
   "executable": "runtime/python/Scripts/python.exe app/tool.py",
@@ -36,7 +36,7 @@
     {
       "os": "Linux",
       "architecture": "x64",
-      "status": "Unknown",
+      "status": "Experimental",
       "computeBackends": [
         "CPU"
       ]
@@ -67,7 +67,7 @@
     {
       "id": "transcribe",
       "name": "Generate subtitles",
-      "description": "Decode local audio/video, sequential bounded overlapping windows, Phonon word timing, SRT/VTT/JSON. No invented sound labels.",
+      "description": "Decode local audio or video, transcribe with Phonon or NVIDIA Parakeet TDT v3, and export SRT/VTT/JSON with word timings.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -82,15 +82,24 @@
             "enum": [
               "phonon-2",
               "phonon-2.5",
-              "phonon-2.5-en"
+              "phonon-2.5-en",
+              "parakeet-tdt-0.6b-v3"
             ],
             "default": "phonon-2",
-            "description": "Phonon-2 and 2.5-en: English only. Phonon-2.5: multilingual including French."
+            "description": "Phonon-2 and 2.5-en: English only. Phonon-2.5 and official NVIDIA Parakeet v3: multilingual including French."
+          },
+          "asr_engine": {
+            "type": "string",
+            "enum": [
+              "fermion"
+            ],
+            "default": "fermion",
+            "description": "CPU inference using Fermion for Phonon and Transformers for NVIDIA Parakeet."
           },
           "local_model": {
             "type": "string",
             "default": "",
-            "description": "Optional local Phonon-2-family model directory; referenced in place, not imported. No LoRA support."
+            "description": "Optional local Phonon-2 family or official NVIDIA Parakeet v3 model directory, referenced in place. No LoRA support."
           },
           "device": {
             "type": "string",
@@ -98,7 +107,7 @@
               "cpu"
             ],
             "default": "cpu",
-            "description": "Actually applied via FERMION_DEVICE. CUDA container and MLX are not integrated."
+            "description": "CPU inference for Phonon and NVIDIA Parakeet."
           },
           "threads": {
             "type": "integer",
@@ -126,7 +135,7 @@
             "default": 2,
             "minimum": 0.2,
             "maximum": 4,
-            "description": "Total overlap context in seconds; half on each side of a core window."
+            "description": "Total overlap context in seconds. NVIDIA Parakeet requires windows of at most 30 seconds including overlap."
           },
           "filter": {
             "type": "string",
@@ -148,7 +157,7 @@
             },
             "maxItems": 25,
             "default": [],
-            "description": "Up to 25 names or vocabulary terms to favour; no command/file indirection."
+            "description": "Up to 25 vocabulary terms for Phonon. Use an empty list with NVIDIA Parakeet."
           },
           "hotword_lambda": {
             "type": "number",
@@ -598,7 +607,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -772,7 +781,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -984,7 +993,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -1137,7 +1146,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -1336,7 +1345,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -1571,7 +1580,7 @@
     {
       "id": "model_status",
       "name": "Model status",
-      "description": "Report verified installed Phonon model references, dependencies and CPU transcription support.",
+      "description": "Report verified Phonon and NVIDIA Parakeet model references, dependencies and CPU transcription support.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -1639,7 +1648,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -1658,7 +1667,7 @@
     {
       "id": "install_model",
       "name": "Download / repair model",
-      "description": "Explicit public CC-BY-4.0 model download, verification and reference registration using pinned Fermion. No credentials in parameters.",
+      "description": "Download, repair or reuse a public CC-BY-4.0 Phonon or NVIDIA Parakeet model with verification. Parakeet also installs its private audio component if needed.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1667,10 +1676,11 @@
             "enum": [
               "phonon-2",
               "phonon-2.5",
-              "phonon-2.5-en"
+              "phonon-2.5-en",
+              "parakeet-tdt-0.6b-v3"
             ],
             "default": "phonon-2",
-            "description": "Phonon-2 and 2.5-en: English only. Phonon-2.5: multilingual including French."
+            "description": "Phonon-2 and 2.5-en: English only. Phonon-2.5 and official NVIDIA Parakeet v3: multilingual including French."
           },
           "license_accepted": {
             "type": "boolean",
@@ -1694,9 +1704,15 @@
             }
           },
           "format": {
-            "const": "fermion-five-value-parakeet-v1"
+            "enum": [
+              "fermion-five-value-parakeet-v1",
+              "safetensors"
+            ]
           },
           "verifiedBy": {
+            "type": "string"
+          },
+          "source": {
             "type": "string"
           },
           "license": {
@@ -1739,7 +1755,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -1757,8 +1773,8 @@
     },
     {
       "id": "register_local_model",
-      "name": "Register local Phonon model",
-      "description": "Verify and reference a local Phonon-2 family directory in place; no weights copied, no LoRA. Used by local_model in transcribe.",
+      "name": "Register local transcription model",
+      "description": "Verify and reference a local Phonon-2 family directory or the pinned official NVIDIA Parakeet v3 files. Used by local_model in transcribe.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1775,7 +1791,8 @@
             "enum": [
               "phonon-2",
               "phonon-2.5",
-              "phonon-2.5-en"
+              "phonon-2.5-en",
+              "parakeet-tdt-0.6b-v3"
             ],
             "default": "phonon-2"
           },
@@ -1810,7 +1827,10 @@
             }
           },
           "format": {
-            "const": "fermion-five-value-parakeet-v1"
+            "enum": [
+              "fermion-five-value-parakeet-v1",
+              "safetensors"
+            ]
           },
           "name": {
             "type": "string"
@@ -1861,7 +1881,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -1987,7 +2007,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]
@@ -2124,7 +2144,7 @@
         {
           "os": "Linux",
           "architecture": "x64",
-          "status": "Unknown",
+          "status": "Experimental",
           "computeBackends": [
             "CPU"
           ]

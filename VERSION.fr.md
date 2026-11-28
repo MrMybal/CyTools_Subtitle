@@ -1,5 +1,9 @@
 # CyTools Subtitle — notes de version
 
+## 0.7.5
+
+Ajout du modèle officiel NVIDIA Parakeet TDT 0.6B v3 pour la transcription sur CPU avec horodatage par mot. L’installation guidée peut réutiliser les poids identiques dans CyModelHub.
+
 ## 0.7.4
 
 Enregistre les modèles locaux dans CyModelHub au démarrage et réutilise les chemins partagés vérifiés.

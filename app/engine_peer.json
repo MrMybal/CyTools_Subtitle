@@ -1,0 +1,16 @@
+{
+  "transcribe": {
+    "files": [
+      "media"
+    ],
+    "hostOnly": [
+      "local_model"
+    ]
+  },
+  "diarize_subtitles": {
+    "files": [
+      "media",
+      "document"
+    ]
+  }
+}

@@ -6,6 +6,7 @@ Inventory source: fermion-research 0.2.14 installed CLI help, fermion/_speech en
 |---|---|---|---|
 | Phonon-2 word-timed English | transcribe.model=phonon-2 | Model + Generate | Real English audio, segmented 5 s windows; real video through MCP |
 | Phonon-2.5 multilingual | transcribe.model=phonon-2.5 | Model + Generate | Real French audio, 8 s windows, accents preserved |
+| NVIDIA Parakeet TDT 0.6B v3 | transcribe.model=parakeet-tdt-0.6b-v3 | Model selector and Installation | Official weights, CPU and native TDT word timings, max 30 s including overlap, no hotwords or LoRA |
 | Phonon-2.5 English variant | transcribe.model=phonon-2.5-en | Model selection/install | Implemented, no separate inference run |
 | Local compatible directory | transcribe.local_model, register_local_model | Local folder / Register / select | SHA256 + architecture-family validation; fixture tested |
 | CPU and native thread kernels | device=cpu, threads | CPU threads | Actual engine=cpu in reports, non-default 2 threads tested |

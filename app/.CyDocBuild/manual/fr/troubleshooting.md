@@ -5,8 +5,14 @@ description: Identifiez un échec d’installation ou de traitement et conservez
 section: Guide
 order: 70
 parent: overview
-sourceRevision: 098183211ad5bb4f
+previous: guide-lisez-moi
+next:
+sourceRevision: cce08ce23512eb42
 ---
+
+## Parakeet est installé mais la transcription ne démarre pas {#first-check}
+
+Vérifiez PyTorch CPU et les dépendances audio du modèle dans **Installation**. Avec Parakeet, la fenêtre et le chevauchement doivent tenir en 30 secondes. Réessayez sur un extrait court et consultez le journal si le traitement échoue.
 
 ## Un modèle ou un moteur est indisponible {#installation}
 

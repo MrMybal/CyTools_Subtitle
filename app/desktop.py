@@ -10,13 +10,14 @@ from subtitle_ui import DocumentHistory, CaptionTimeline, CaptionInspector, Vide
 from cyui_modules.commands import Command, CommandState, command_palette
 from cyui_modules.common import Range
 from ui_common import imgui, run, configure_generation, tr
-from tool import APP, ROOT, create_runtime, model_records
+from tool import APP, ROOT, MODEL_IDS, create_runtime, model_records
+import parakeet
 from preview import Player
 from file_drop import FileDrops
 from diarization_ui import Panel as SpeakerPanel, generation_options as speaker_options, engine_selector as choose_speaker_engine, device_selector as choose_speaker_device
 import speakers
 import subtitles
-import updates
+import cyinstaller_bridge
 import runtime_components
 import cyui
 import ui_common
@@ -34,16 +35,35 @@ def restore_form(form,recipe):
     form.clear();form.update(defaults());form.update(recipe["parameters"])
 
 
+def transcribe_parameters(form):
+    parameters = dict(form)
+    if parameters["model"] == parakeet.MODEL_ID:
+        parameters.update(hotwords=[], asr_engine="fermion")
+    return parameters
+
+
+def choose_model(form, widget_id):
+    cyui.property(tr("Model"))
+    labels = [parakeet.NAME if model == parakeet.MODEL_ID else model for model in MODEL_IDS]
+    changed, index = imgui.combo("##" + widget_id, MODEL_IDS.index(form["model"]), labels)
+    if changed:
+        if parakeet.MODEL_ID in (form["model"], MODEL_IDS[index]):
+            form.update(asr_engine="fermion", local_model="")
+        form["model"] = MODEL_IDS[index]
+    return changed
+
+
+
+
 def main():
     form=defaults();job=None;subtitle_job=None;message="";frames=0;dialog=None;dialog_kind="";loaded_job=""
     document=None;document_path="";selected=0;cue_text="";cue_start=0.;cue_end=1.;cue_kind=0
-    offset=0.;export_folder="";accepted=False;model_status="";sound_text="";sound_duration=2.
+    offset=0.;export_folder="";accepted="";model_status="";sound_text="";sound_duration=2.
     speaker_panel=SpeakerPanel(ROOT);cue_speaker=""
     runtime_accepted=False;runtime_info=runtime_components.status(ROOT)
     pool=ThreadPoolExecutor(max_workers=2);future=None;future_kind="";player=Player()
     history=DocumentHistory();timelines={key:CaptionTimeline() for key in ('##workspace-timeline','##editor-timeline')};caption_inspector=CaptionInspector();surface=VideoSurface();audio_surface=AudioSurface()
     command_state=CommandState();commands_open=False;module_test_phase=0;previous_view=None;submitted_revision=None
-    github=updates.read_settings().get("repository","");automatic=updates.read_settings().get("automaticCheck",False)
     test_installation='--ui-test-installation' in sys.argv
     test_repair='--ui-test-repair' in sys.argv
     test_preview='--ui-test-preview' in sys.argv
@@ -159,7 +179,7 @@ def main():
             keys=("max_cps","min_duration","max_advance","max_delay","max_extension","min_gap","merge_fragments","max_chars","max_lines","max_duration","pause")
             submit("repair_subtitles",{"document":document_path,**{k:form[k] for k in keys}})
         def gui():
-            nonlocal previous_view,module_test_phase,commands_open,nvidia_completion_frame,nvidia_test_submitted,speaker_test_phase,cue_speaker,drop_count,preview_frames,render_error,test_paused,view,search,last_state,job,subtitle_job,message,frames,dialog,loaded_job,document,document_path,selected,cue_text,cue_start,cue_end,cue_kind,offset,export_folder,accepted,model_status,future,future_kind,github,automatic,sound_text,sound_duration,test_played,runtime_accepted,runtime_info
+            nonlocal previous_view,module_test_phase,commands_open,nvidia_completion_frame,nvidia_test_submitted,speaker_test_phase,cue_speaker,drop_count,preview_frames,render_error,test_paused,view,search,last_state,job,subtitle_job,message,frames,dialog,loaded_job,document,document_path,selected,cue_text,cue_start,cue_end,cue_kind,offset,export_folder,accepted,model_status,future,future_kind,sound_text,sound_duration,test_played,runtime_accepted,runtime_info
             frames+=1
             if test_speakers and frames==3:
                 submit('rename_speakers',{'document':document_path,'names':{'speaker-1':'Alice','speaker-2':'Bob'}});speaker_test_phase=1
@@ -219,7 +239,7 @@ def main():
                         speaker_panel.refresh();ui_common._licenses=None
                         if hasattr(ui_common,'_dependencies'):del ui_common._dependencies
                     if job['operationId']=='check_diarization_access':speaker_panel.message=tr(output.get('message',output.get('state','')))
-                    if job["operationId"]=="install_model":model_status=json.dumps(output,ensure_ascii=False)
+                    if job["operationId"] in ("install_model","model_status"):model_status=json.dumps(output,ensure_ascii=False)
                     if job["operationId"] in ("runtime_status","install_runtime"):
                         runtime_info=output;runtime_components.activate(ROOT)
                         ui_common._licenses=None
@@ -262,7 +282,7 @@ def main():
                 if state in ('Completed','Failed','Cancelled'):cyui.notify(tr(state), 'success' if state=='Completed' else 'error' if state=='Failed' else 'warning')
                 last_state=state
             cyui.begin_top_bar('###subtitle-top')
-            cyui.heading('CyTools_Subtitle',3);imgui.same_line();cyui.text_dim(tr('Local subtitles · Phonon · SRT / VTT'))
+            cyui.heading('CyTools_Subtitle',3);imgui.same_line();cyui.text_dim(tr('Local subtitles · SRT / VTT / JSON'))
             cyui.end_top_bar()
             cyui.begin_status_bar('###subtitle-status')
             cyui.status_text('accent' if active else 'success',tr(state))
@@ -388,9 +408,7 @@ def main():
                 if wide:imgui.table_next_column()
                 cyui.begin_card('##generation-summary',tr('Generation'))
                 if cyui.begin_properties('##quick-generation'):
-                    cyui.property(tr('Model'));models=['phonon-2','phonon-2.5','phonon-2.5-en']
-                    changed,index=imgui.combo('##quick-model',models.index(form['model']),models)
-                    if changed:form['model']=models[index]
+                    if choose_model(form, 'quick-model'):accepted=""
                     cyui.property(tr('CPU threads'));_,form['threads']=imgui.slider_int('##quick-threads',form['threads'],1,32)
                     cyui.property(tr('Audio track (zero based)'));_,form['audio_stream']=imgui.slider_int('##quick-track',form['audio_stream'],0,31)
                     cyui.property(tr('Identify different speakers'));_,form['diarization']=imgui.checkbox('##quick-diarization',form['diarization'])
@@ -402,7 +420,7 @@ def main():
                     cyui.callout('warning',tr('PyTorch is not installed. Open Installation to download it before generating subtitles.'))
                     if cyui.button(label('Installation')):view='Installation'
                 with cyui.scoped_disabled(active or not runtime_info['ready'] or not form['media'] or (form['diarization'] and not speaker_panel.ready(form))):
-                    if cyui.primary_button(label('Generate subtitles'),size=(-1,0)):submit('transcribe',dict(form))
+                    if cyui.primary_button(label('Generate subtitles'),size=(-1,0)):submit('transcribe',transcribe_parameters(form))
                 if cyui.button(label('All generation settings'),size=(-1,0)):view='Media & generation'
                 cyui.end_card()
                 cyui.begin_card('##selected-cue',tr('Selected caption'))
@@ -422,13 +440,13 @@ def main():
                 if cyui.button(label('Open media')):choose('media')
                 imgui.same_line()
                 if cyui.button(label('Load preview')) and form['media']:player.open(form['media'],form['audio_stream']);view='Workspace'
-                models=["phonon-2","phonon-2.5","phonon-2.5-en"]
                 if cyui.begin_properties("##props-Model"):
-                    cyui.property(tr('Model'))
-                    changed,index=imgui.combo("##Model",models.index(form["model"]),models)
-                    if changed:form["model"]=models[index]
+                    if choose_model(form, 'generation-model'):accepted=""
                     cyui.end_properties()
-                imgui.text_wrapped(tr("Phonon-2: English. Phonon-2.5: multilingual including French. CPU inference; no GPU setup needed."))
+                if form["model"] == parakeet.MODEL_ID:
+                    imgui.text_wrapped(tr("NVIDIA Parakeet recognises 25 languages, including French and English. Use windows of at most 30 seconds including overlap."))
+                else:
+                    imgui.text_wrapped(tr("Phonon-2: English. Phonon-2.5: multilingual including French."))
                 if cyui.begin_properties("##props-CPU threads"):
                     cyui.property(tr('CPU threads'))
                     _,form["threads"]=imgui.slider_int("##CPU threads",form["threads"],1,32)
@@ -506,6 +524,7 @@ def main():
                         cyui.end_properties()
                     cyui.end_section()
                 if cyui.begin_section(label('Model hints and local weights'),False):
+                    imgui.begin_disabled(form["model"] == parakeet.MODEL_ID)
                     if cyui.begin_properties("##props-Hotwords (comma separated)"):
                         cyui.property(tr('Hotwords (comma separated)'))
                         changed,text=imgui.input_text("##Hotwords (comma separated)",", ".join(form["hotwords"]))
@@ -515,11 +534,15 @@ def main():
                         cyui.property(tr('Hotword strength'))
                         _,form["hotword_lambda"]=imgui.slider_float("##Hotword strength",form["hotword_lambda"],0,10)
                         cyui.end_properties()
-                    if cyui.begin_properties("##props-Optional local Phonon model folder"):
-                        cyui.property(tr('Optional local Phonon model folder'))
-                        _,form["local_model"]=imgui.input_text("##Optional local Phonon model folder",form["local_model"])
+                    imgui.end_disabled()
+                    if cyui.begin_properties("##props-Local model directory"):
+                        cyui.property(tr("Local model directory"))
+                        _,form["local_model"]=imgui.input_text("##Local model directory",form["local_model"])
                         cyui.end_properties()
-                    imgui.text_wrapped(tr("Local models are referenced in place. Only compatible Phonon-2 family directories; LoRA is not supported by this engine."))
+                    model_help = ("Select the official NVIDIA Parakeet folder. Hotwords and LoRA are unavailable."
+                                  if form["model"] == parakeet.MODEL_ID else
+                                  "Local models are referenced in place. Only compatible Phonon-2 family directories; LoRA is not supported by this engine.")
+                    imgui.text_wrapped(tr(model_help))
                     cyui.end_section()
                 if '--ui-test-nvidia-settings' in sys.argv:imgui.set_next_item_open(True,imgui.Cond_.always)
                 if cyui.begin_section(label('Speaker identification'),False):
@@ -529,7 +552,7 @@ def main():
                     if form['diarization'] and not speaker_panel.ready(form):cyui.callout('warning',tr('Install the selected speaker engine and model in Installation first.'))
                     cyui.end_section()
                 with cyui.scoped_disabled(active or not runtime_info['ready'] or not form['media'] or (form['diarization'] and not speaker_panel.ready(form))):
-                    if cyui.primary_button(label('Generate subtitles')):submit('transcribe',dict(form))
+                    if cyui.primary_button(label('Generate subtitles')):submit('transcribe',transcribe_parameters(form))
                 imgui.same_line()
                 with cyui.scoped_disabled(active or not form['media']):
                     if cyui.button(label('Inspect media')):submit('inspect_media',{'media':form['media'],'audio_stream':form['audio_stream'],'excerpt':True})
@@ -625,9 +648,7 @@ def main():
             elif view=='Installation':
                 cyui.begin_card('##installation',tr('Runtime and model installation'))
                 if cyui.begin_properties('##install-model-choice'):
-                    cyui.property(tr('Model'));models=['phonon-2','phonon-2.5','phonon-2.5-en']
-                    changed,index=imgui.combo('##install-model',models.index(form['model']),models)
-                    if changed:form['model']=models[index]
+                    if choose_model(form, 'install-model'):accepted=""
                     cyui.end_properties()
                 imgui.text("PyTorch CPU "+runtime_info["expectedVersion"]);imgui.same_line();imgui.text(tr(runtime_info["state"]))
                 imgui.text_wrapped(tr("PyTorch is downloaded separately and installed privately for this Tool. CPU inference only."))
@@ -645,19 +666,26 @@ def main():
                 if cyui.button(label("Check PyTorch installation")):submit("runtime_status",{})
                 imgui.end_disabled()
                 imgui.separator()
-                imgui.text_wrapped(tr("Public model weights: CC-BY-4.0. Download size about 160 MB per model; expanded installation is larger. Downloads stay private to this Tool."))
+                if form["model"] == parakeet.MODEL_ID:
+                    imgui.text_wrapped(tr("Official NVIDIA weights: CC-BY-4.0. About 2.5 GB. Includes an optional audio component. Reuses exact models from CyModelHub."))
+                else:
+                    imgui.text_wrapped(tr("Public model weights: CC-BY-4.0. Download size about 160 MB per model; expanded installation is larger. Downloads stay private to this Tool."))
                 if cyui.button(label("Official model page")):
                     import webbrowser
-                    repo={"phonon-2":"Phonon-2","phonon-2.5":"Phonon-2.5","phonon-2.5-en":"Phonon-2.5-English"}[form["model"]]
-                    webbrowser.open("https://huggingface.co/FermionResearch/"+repo)
+                    repos = {"phonon-2": "FermionResearch/Phonon-2", "phonon-2.5": "FermionResearch/Phonon-2.5",
+                             "phonon-2.5-en": "FermionResearch/Phonon-2.5-English", parakeet.MODEL_ID: parakeet.REPOSITORY}
+                    webbrowser.open("https://huggingface.co/" + repos[form["model"]])
                 if cyui.begin_properties("##props-I reviewed the model license"):
                     cyui.property(tr('I reviewed the model license'))
-                    _,accepted=imgui.checkbox("##I reviewed the model license",accepted)
+                    changed, agreed = imgui.checkbox("##I reviewed the model license", accepted == form["model"])
+                    if changed:
+                        accepted = form["model"] if agreed else ""
                     cyui.end_properties()
                 imgui.text(tr("Selected model")+": "+form["model"])
                 for key,value in model_records().items():imgui.text_wrapped(key+": "+value["path"])
-                imgui.begin_disabled(active or not accepted)
-                if cyui.button(label("Download / resume / repair model")):submit("install_model",{"model":form["model"],"license_accepted":accepted})
+                imgui.begin_disabled(active or accepted != form["model"])
+                if cyui.button(label("Download / resume / repair model")):
+                    submit("install_model", {"model": form["model"], "license_accepted": accepted == form["model"]})
                 imgui.end_disabled()
                 if cyui.button(label("Check installation")):submit("model_status",{})
                 if cyui.begin_properties("##props-Local model directory"):
@@ -671,31 +699,15 @@ def main():
                 for ident,record in model_records().items():
                     if ident.startswith("local-") and imgui.button(record.get("name",ident)+"##"+ident):
                         form["local_model"]=record["path"];form["model"]=record.get("model","phonon-2")
+                        if form["model"] == parakeet.MODEL_ID:
+                            form["asr_engine"] = "fermion"
+                        accepted = ""
                 if model_status:imgui.text_wrapped(model_status)
                 cyui.end_card()
                 speaker_panel.installation(submit,active)
                 if any(a in sys.argv for a in ("--ui-test-speaker-installation","--ui-test-nvidia-installation")) and frames>3:imgui.set_scroll_here_y(1.0)
             elif view=='Updates':
-                cyui.begin_card('##updates',tr('GitHub updates'))
-                imgui.text_wrapped(tr("Configure the application GitHub repository. No public repository is assumed. Engine updates require a new tested runtime; model downloads are separate."))
-                if cyui.begin_properties("##props-GitHub owner/repository"):
-                    cyui.property(tr('GitHub owner/repository'))
-                    _,github=imgui.input_text("##GitHub owner/repository",github)
-                    cyui.end_properties()
-                if cyui.begin_properties("##props-Check updates at startup"):
-                    cyui.property(tr('Check updates at startup'))
-                    _,automatic=imgui.checkbox("##Check updates at startup",automatic)
-                    cyui.end_properties()
-                if cyui.button(label("Save update settings")):
-                    try:updates.write_settings({"repository":github,"automaticCheck":automatic});message=tr("Saved")
-                    except Exception as exc:message=str(exc)
-                imgui.begin_disabled(future is not None or active)
-                for action_label,action in (("Check updates",updates.check),("Download update",updates.download),("Restore previous version",updates.rollback)):
-                    if imgui.button(action_label):future=pool.submit(action)
-                    imgui.same_line()
-                imgui.end_disabled();imgui.new_line()
-                imgui.text_wrapped(tr("Updates activate on restart and preserve data. Releases contain app/ only, with a matching Tool ID and runtime ABI."))
-                cyui.end_card()
+                cyinstaller_bridge.draw(tr, enabled=not active)
             elif view=='Options':ui_common.options_panel()
             elif view=='Application log':ui_common.journal.draw_panel()
             elif view=='Advanced operations':ui_common._advanced_panel.draw_panel()
@@ -719,10 +731,9 @@ def main():
                 if module_test_phase==2 and frames>35:runner.app_shall_exit=True
                 elif time.monotonic()-test_started>30:raise RuntimeError('Module history UI test timed out')
             elif ('--smoke-test' in sys.argv or test_installation) and frames>20:runner.app_shall_exit=True
-        configure_generation(runtime,lambda:{"operationId":"transcribe","parameters":dict(form)},lambda recipe:restore_form(form,recipe))
+        configure_generation(runtime,lambda:{"operationId":"transcribe","parameters":transcribe_parameters(form)},lambda recipe:restore_form(form,recipe))
         runner.callbacks.show_gui=gui
         try:
-            if automatic and github:future=pool.submit(updates.check)
             run(runner,shell=True)
             if '--ui-test-modules-history' in sys.argv:
                 assert module_test_phase==2

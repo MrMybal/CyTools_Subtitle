@@ -1,23 +1,24 @@
 ---
 id: operation-transcribe
 title: transcribe
-description: Decode local audio/video, sequential bounded overlapping windows, Phonon word timing, SRT/VTT/JSON. No invented sound labels.
+description: Transcribe with Phonon or the official NVIDIA Parakeet TDT v3. The operation returns word-timed SRT, VTT and JSON.
 section: Reference
 order: 200
 parent: operations
-revision: b9f6d2fae89fdef5
+revision: e0197b1d006ffad3
 ---
 
-Decode local audio/video, sequential bounded overlapping windows, Phonon word timing, SRT/VTT/JSON. No invented sound labels.
+Transcribe with Phonon or the official NVIDIA Parakeet TDT v3. The operation returns word-timed SRT, VTT and JSON.
 
 ## Parameters {#contract}
 
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `media` | `string` | Yes | Source audio or video, up to 8 GiB. Absolute local paths accepted; automatically imported into the private task.  |
-| `model` | `string` | No | Phonon-2 and 2.5-en: English only. Phonon-2.5: multilingual including French. `default="phonon-2"`, `enum=["phonon-2", "phonon-2.5", "phonon-2.5-en"]` |
-| `local_model` | `string` | No | Optional local Phonon-2-family model directory; referenced in place, not imported. No LoRA support. `default=""` |
-| `device` | `string` | No | Actually applied via FERMION_DEVICE. CUDA container and MLX are not integrated. `default="cpu"`, `enum=["cpu"]` |
+| `model` | `string` | No | Phonon-2 and Phonon-2.5-en are English models. Phonon-2.5 and Parakeet v3 are multilingual. `default="phonon-2"`, `enum=["phonon-2", "phonon-2.5", "phonon-2.5-en", "parakeet-tdt-0.6b-v3"]` |
+| `asr_engine` | `string` | No | CPU transcription uses Fermion for Phonon and Transformers for Parakeet. |
+| `local_model` | `string` | No | Optional Phonon or exact NVIDIA Parakeet folder, referenced in place. `default=""` |
+| `device` | `string` | No | CPU for Phonon and Parakeet. `default="cpu"` |
 | `threads` | `integer` | No | Phonon/Community-1 CPU threads; NVIDIA limits its worker and inherited native process to this many logical CPUs. `default=4`, `minimum=1`, `maximum=32` |
 | `audio_stream` | `integer` | No | Zero-based audio-track ordinal, independent of the global stream index. `default=0`, `minimum=0`, `maximum=31` |
 | `chunk_seconds` | `number` | No | Core window length in seconds; processed sequentially. `default=24`, `minimum=5`, `maximum=28` |
@@ -80,3 +81,7 @@ Decode local audio/video, sequential bounded overlapping windows, Phonon word ti
 ```powershell
 runtime\python\Scripts\python.exe app\tool.py describe-operation transcribe
 ```
+
+[Install the official Parakeet model](doc:installation#parakeet).
+
+[Install the official Parakeet model](doc:installation#parakeet).

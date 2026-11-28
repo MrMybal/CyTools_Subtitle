@@ -4,6 +4,7 @@ import hashlib
 import math
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 import uuid
 import wave
@@ -15,11 +16,12 @@ import runtime_components
 import diarization
 import nemotron
 import speakers
+import parakeet
 
 APP=Path(__file__).resolve().parent
 ROOT=APP.parent
 MODELS=ROOT/"data/settings/models.json"
-MODEL_IDS=("phonon-2","phonon-2.5","phonon-2.5-en")
+MODEL_IDS=("phonon-2","phonon-2.5","phonon-2.5-en",parakeet.MODEL_ID)
 runtime_components.activate(ROOT)
 
 
@@ -177,15 +179,40 @@ def create_runtime(data_dir, **options):
         shared = shared_phonon(ROOT, key)
         return {'path': str(shared)} if shared else local
 
+    def effective_model(key):
+        if key != parakeet.MODEL_ID:
+            return effective_phonon(key)
+        local = model_records().get(key, {})
+        if local.get("path") and Path(local["path"]).is_dir():
+            return local
+        path = parakeet.directory(ROOT)
+        if parakeet.complete(path):
+            return {"path": str(path)}
+        from shared_models import assets
+        shared = assets.shared_root(parakeet.contract())
+        return {"path": str(shared)} if shared else local
+
+    def model_verifier(key):
+        return parakeet.verify if key == parakeet.MODEL_ID else verify_model
+
     def transcribe(ctx,p):
+        is_parakeet = p["model"] == parakeet.MODEL_ID
+        if is_parakeet:
+            if p["hotwords"]:
+                raise CyToolError("InvalidParameters", "NVIDIA Parakeet does not support hotwords")
+            if p["chunk_seconds"] + p["overlap_seconds"] > 30:
+                raise CyToolError("InvalidParameters", "NVIDIA Parakeet requires windows including overlap of at most 30 seconds")
         if p["diarization"]:diarization_options(p);require_diarization(ctx,p)
         path=source(ctx,p,"media")
-        model_path=p["local_model"] or effective_phonon(p["model"]).get("path","")
+        model_path=p["local_model"] or effective_model(p["model"]).get("path","")
         if not model_path or not Path(model_path).is_dir():
             raise CyToolError("ModelNotInstalled","Use Installation > Download / repair, or install_model, before transcription",recoverable=True)
         if not runtime_components.status(ROOT)["ready"]:
             raise CyToolError("MissingDependency","Install PyTorch from Installation > Download / repair PyTorch before transcription",recoverable=True)
-        try:verify_model(model_path,ctx.cancellation)
+        if is_parakeet and not parakeet.audio_ready(ROOT):
+            raise CyToolError("MissingDependency", "Use Installation > Download / resume / repair model to install Parakeet audio dependencies",
+                              recoverable=True)
+        try:model_verifier(p["model"])(model_path,ctx.cancellation)
         except (OSError,ValueError) as exc:raise CyToolError("InvalidModel",str(exc),recoverable=True) from exc
         meta=worker(ctx,{"task":"probe","source":str(path)})
         duration=meta["durationSeconds"]
@@ -199,28 +226,36 @@ def create_runtime(data_dir, **options):
             words, chunks=[],[]
             with wave.open(str(audio),"rb") as full:
                 duration=full.getnframes()/16000
-                count=math.ceil(duration/p["chunk_seconds"])
-                for index in range(count):
-                    ctx.cancellation.check()
-                    core=index*p["chunk_seconds"]
-                    left=max(0,core-p["overlap_seconds"]/2)
-                    right=min(duration,core+p["chunk_seconds"]+p["overlap_seconds"]/2)
-                    clip=ctx.path("intermediates/chunk.wav")
-                    full.setpos(round(left*16000))
-                    with wave.open(str(clip),"wb") as target:
-                        target.setparams((1,2,16000,0,"NONE","not compressed"))
-                        target.writeframes(full.readframes(round((right-left)*16000)))
-                    ctx.progress(5+90*index/count,currentStep=f"Transcribing window {index+1}/{count}",currentStepIndex=index+1,stepCount=count)
-                    output=worker(ctx,{"task":"infer","model_path":model_path,"audio":str(clip),"threads":p["threads"],"hotwords":p["hotwords"],"hotword_lambda":p["hotword_lambda"]})
-                    chunks.append({"start":left,"end":right,"engine":output.get("engine"),"backend":output.get("backend")})
-                    for word in output.get("words") or []:
-                        start=float(word["start"])+left
-                        end=float(word["end"])+left
-                        if not all(math.isfinite(t) for t in (start,end)) or end<start: raise CyToolError("InvalidTiming","Non-finite or reversed word timing from Phonon")
-                        center=(start+end)/2
-                        if not core<=center<min(duration,core+p["chunk_seconds"]): continue
-                        text=word.get("text",word.get("word",""))
-                        if text.strip(): words.append({"text":text,"start":round(max(left,start),3),"end":round(min(duration,max(end,start+.04)),3)})
+            if is_parakeet:
+                ctx.progress(5, currentStep="Transcribing with NVIDIA Parakeet")
+                output = worker(ctx, {"task": "infer_parakeet", "model_path": model_path,
+                                      "audio": str(audio), "threads": p["threads"],
+                                      "chunk_seconds": p["chunk_seconds"], "overlap_seconds": p["overlap_seconds"]}, 7200)
+                words, chunks = output["words"], output["chunks"]
+            else:
+                with wave.open(str(audio), "rb") as full:
+                    count=math.ceil(duration/p["chunk_seconds"])
+                    for index in range(count):
+                        ctx.cancellation.check()
+                        core=index*p["chunk_seconds"]
+                        left=max(0,core-p["overlap_seconds"]/2)
+                        right=min(duration,core+p["chunk_seconds"]+p["overlap_seconds"]/2)
+                        clip=ctx.path("intermediates/chunk.wav")
+                        full.setpos(round(left*16000))
+                        with wave.open(str(clip),"wb") as target:
+                            target.setparams((1,2,16000,0,"NONE","not compressed"))
+                            target.writeframes(full.readframes(round((right-left)*16000)))
+                        ctx.progress(5+90*index/count,currentStep=f"Transcribing window {index+1}/{count}",currentStepIndex=index+1,stepCount=count)
+                        output=worker(ctx,{"task":"infer","model_path":model_path,"audio":str(clip),"threads":p["threads"],"hotwords":p["hotwords"],"hotword_lambda":p["hotword_lambda"]})
+                        chunks.append({"start":left,"end":right,"engine":output.get("engine"),"backend":output.get("backend")})
+                        for word in output.get("words") or []:
+                            start=float(word["start"])+left
+                            end=float(word["end"])+left
+                            if not all(math.isfinite(t) for t in (start,end)) or end<start: raise CyToolError("InvalidTiming","Non-finite or reversed word timing from Phonon")
+                            center=(start+end)/2
+                            if not core<=center<min(duration,core+p["chunk_seconds"]): continue
+                            text=word.get("text",word.get("word",""))
+                            if text.strip(): words.append({"text":text,"start":round(max(left,start),3),"end":round(min(duration,max(end,start+.04)),3)})
             words.sort(key=lambda w:w["start"])
             # Ownership by word midpoint prevents overlap-window duplication; retain every accepted word.
             doc={"format":"cytools-subtitles","schemaVersion":1,"model":p["model"],"device":"cpu","media":meta,"words":words,"chunks":chunks,"parameters":{k:v for k,v in p.items() if k not in ("media","local_model")},"cues":subtitles.layout(words,**{k:p[k] for k in ("max_chars","max_lines","max_duration","pause")})}
@@ -276,14 +311,74 @@ def create_runtime(data_dir, **options):
         ctx.progress(100,currentStep="Checked")
         models=[]
         for key in dict.fromkeys((*MODEL_IDS, *records)):
-            record = effective_phonon(key)
+            record = effective_model(key)
             try:
-                verified=verify_model(record["path"],ctx.cancellation)
+                verified=model_verifier(record.get("model", key))(record["path"],ctx.cancellation)
                 models.append({"id":key,"installed":True,**record,**verified})
             except (OSError,ValueError,KeyError) as exc:models.append({"id":key,"installed":False,"reason":str(exc),**record})
         return {"device":"cpu","models":models,"fermionVersion":importlib.metadata.version("fermion-research"),"loraSupported":False}
 
+    def install_parakeet(ctx,p):
+        if not p["license_accepted"]:
+            raise CyToolError("LicenseAcceptanceRequired", "Review CC-BY-4.0 at " + parakeet.PAGE,
+                              details={"source": parakeet.PAGE, "license": parakeet.LICENSE}, recoverable=True)
+        from filelock import FileLock, Timeout
+        from cytools_core.model_assets import refresh
+        MODELS.parent.mkdir(parents=True, exist_ok=True)
+        lock = FileLock(str(ROOT / "data/settings/model-install.lock"))
+        while True:
+            ctx.cancellation.check()
+            try:
+                lock.acquire(timeout=0)
+                break
+            except Timeout:
+                ctx.cancellation.sleep(.1)
+        try:
+            path = effective_model(parakeet.MODEL_ID).get("path")
+            value = None
+            if path:
+                try:
+                    value = parakeet.verify(path, ctx.cancellation)
+                except (OSError, ValueError) as exc:
+                    if Path(path).resolve() != parakeet.directory(ROOT).resolve():
+                        raise CyToolError("InvalidModel", str(exc), recoverable=True) from exc
+            if value is None:
+                try:
+                    value = parakeet.download(ctx, ROOT)
+                except CyToolError as exc:
+                    if exc.code == "AuthenticationRequired":
+                        raise CyToolError("AccessRequired", "Cannot access NVIDIA Parakeet weights",
+                                          details={"source": parakeet.PAGE}, recoverable=True) from exc
+                    raise
+            if not parakeet.audio_ready(ROOT):
+                ctx.progress(99, currentStep="Installing Parakeet audio dependencies")
+                component = parakeet.audio_directory(ROOT)
+                component.parent.mkdir(parents=True, exist_ok=True)
+                with TemporaryDirectory(prefix=".parakeet-audio-", dir=component.parent) as staging:
+                    candidate = Path(staging) / "verified"
+                    # Keep the candidate next to the final directory so activation
+                    # is atomic. The enclosing temporary directory owns cleanup.
+                    worker(ctx, {"task": "install_parakeet_audio", "root": str(ROOT),
+                                 "destination": str(candidate)}, 1800)
+                    ctx.cancellation.check()
+                    if component.exists():
+                        component.rename(component.with_name(component.name + ".invalid-" + uuid.uuid4().hex[:8]))
+                    candidate.replace(component)
+            value["verifiedBy"] = "NVIDIA Hugging Face revision and SHA-256"
+            records = model_records()
+            records[parakeet.MODEL_ID] = value
+            temp = MODELS.with_suffix("." + uuid.uuid4().hex + ".tmp")
+            temp.write_text(json.dumps(records, indent=2), "utf-8")
+            temp.replace(MODELS)
+            refresh(ctx)
+            ctx.progress(100, currentStep="Model verified")
+            return value
+        finally:
+            lock.release()
+
     def install(ctx,p):
+        if p["model"] == parakeet.MODEL_ID:
+            return install_parakeet(ctx,p)
         from shared_models import shared_phonon
         shared = shared_phonon(ROOT, p['model'])
         if shared:
@@ -319,9 +414,11 @@ def create_runtime(data_dir, **options):
         return records[p["model"]]
 
     def register_local(ctx,p):
-        try:record=verify_model(p["path"],ctx.cancellation)
+        try:record=model_verifier(p["model"])(p["path"],ctx.cancellation)
         except (OSError,ValueError) as exc:raise CyToolError("InvalidModel",str(exc)) from exc
-        record.update(name=p["name"],model=p["model"],license=p["license"],source=p["source"])
+        record.update(name=p["name"],model=p["model"])
+        if p["model"] != parakeet.MODEL_ID:
+            record.update(license=p["license"],source=p["source"])
         records=model_records();identifier="local-"+hashlib.sha256(record["path"].encode()).hexdigest()[:16]
         records[identifier]=record
         MODELS.parent.mkdir(parents=True,exist_ok=True)
@@ -339,7 +436,9 @@ def create_runtime(data_dir, **options):
     def install_runtime(ctx,p):
         if not p["license_accepted"]:
             raise CyToolError("LicenseAcceptanceRequired","Review the PyTorch BSD-3-Clause license before installing",recoverable=True)
-        if sys.platform!="win32":raise CyToolError("UnsupportedPlatform","Guided PyTorch installation currently supports Windows only",recoverable=True)
+        if not (sys.platform == "win32" or (sys.platform == "linux" and sys.version_info[:2] == (3, 12)
+                and os.uname().machine == "x86_64")):
+            raise CyToolError("UnsupportedPlatform", "Guided PyTorch installation requires Windows or Linux x86-64 CPython 3.12", recoverable=True)
         if runtime_components.status(ROOT)["ready"] and not p["repair"]:return runtime_components.status(ROOT)
         from filelock import FileLock,Timeout
         base=ROOT/"runtime/components/pytorch";base.mkdir(parents=True,exist_ok=True)
@@ -457,7 +556,8 @@ def create_runtime(data_dir, **options):
             if not candidate.is_absolute(): candidate=ROOT/"data/inputs"/candidate
             try: size=candidate.stat().st_size
             except OSError: pass
-        result={"ramBytes":(6 if p.get("diarization") else 4)*1024**3,"diskBytes":size*2+(5 if p.get("diarization") else 3)*1024**3,"cpuThreads":p.get("threads",4)}
+        ram = max(5 if p.get("model") == parakeet.MODEL_ID else 4, 6 if p.get("diarization") else 0)
+        result={"ramBytes":ram*1024**3,"diskBytes":size*2+(5 if p.get("diarization") else 3)*1024**3,"cpuThreads":p.get("threads",4)}
         if p.get('diarization') and p.get('diarization_engine')=='nemotron3' and p.get('nemotron_device')=='cuda':result['vramBytes']={'0':(6 if p.get('nemotron_mode')=='full' or p.get('nemotron_preset')=='custom' else 2)*1024**3}
         return result
 
@@ -474,13 +574,26 @@ def create_runtime(data_dir, **options):
         except OSError:size=0
         return {"ramBytes":512*1024**2,"diskBytes":size*2+128*1024**2,"cpuThreads":1}
 
+    def estimate_model_install(p, backend, model):
+        base = runtime.operation("install_model")["resourceRequirements"].copy()
+        if p["model"] == parakeet.MODEL_ID:
+            base["diskBytes"] = sum(size for _, size, _ in parakeet.FILES) * 2
+        return base
+
     for name,handler in (("transcribe",transcribe),("inspect_media",inspect_media),("read_subtitles",read_subtitles),("edit_subtitles",edit_subtitles),("reflow_subtitles",reflow_subtitles),("repair_subtitles",repair_subtitles),("model_status",status),("install_model",install),("register_local_model",register_local),("runtime_status",runtime_status),("install_runtime",install_runtime),("diarization_status",diarization_status),("check_diarization_access",check_diarization_access),("install_diarization_runtime",install_diarization_runtime),("install_diarization_model",install_diarization_model),("register_diarization_model",register_diarization_model),("diarize_subtitles",diarize_subtitles),("rename_speakers",rename_speakers),("nemotron_status",nemotron_status),("nemotron_diagnostics",nemotron_diagnostics),("install_nemotron_runtime",install_nemotron_runtime),("install_nemotron_model",install_nemotron_model),("register_nemotron_model",register_nemotron_model)):
-        runtime.register(name,handler,**({"estimate":estimate_diarization} if name=="diarize_subtitles" else {"estimate":estimate} if name=="transcribe" else {"estimate":estimate_input} if name in ("inspect_media","read_subtitles","edit_subtitles","reflow_subtitles","repair_subtitles","rename_speakers") else {}))
+        runtime.register(name,handler,**({"estimate":estimate_diarization} if name=="diarize_subtitles" else {"estimate":estimate} if name=="transcribe" else {"estimate":estimate_model_install} if name=="install_model" else {"estimate":estimate_input} if name in ("inspect_media","read_subtitles","edit_subtitles","reflow_subtitles","repair_subtitles","rename_speakers") else {}))
     from cytools_core.communication import register_operations as register_communication
     register_communication(runtime)
     from shared_models import assets, detect_local_models
     assets.attach(runtime, detect_local_models, APP.parent)
+    from engine_peer import attach as attach_engine_peer
+    attach_engine_peer(runtime)
     return runtime
 
 
-if __name__=="__main__": raise SystemExit(run_cli(create_runtime))
+if __name__ == '__main__':
+    import sys
+    if '--engine-host' in sys.argv[1:]:
+        from engine_peer import serve
+        raise SystemExit(serve(create_runtime, sys.argv[1:]))
+    raise SystemExit(run_cli(create_runtime))

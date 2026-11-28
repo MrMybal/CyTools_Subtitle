@@ -1,23 +1,24 @@
 ---
 id: operation-transcribe
 title: transcribe
-description: Décoder un audio/vidéo local, des fenêtres de taille limitée et superposées, le timing des mots Phonon, SRT/VTT/JSON. Aucun étiquetage sonore inventé.
+description: Transcrit avec Phonon ou le modèle officiel NVIDIA Parakeet TDT v3. L’opération fournit des fichiers SRT, VTT et JSON avec horodatage des mots.
 section: Référence
 order: 200
 parent: operations
-sourceRevision: b9f6d2fae89fdef5
+sourceRevision: e0197b1d006ffad3
 ---
 
-Décoder un audio/vidéo local, des fenêtres de taille limitée et superposées, le timing des mots Phonon, SRT/VTT/JSON. Aucun étiquetage sonore inventé.
+Transcrit avec Phonon ou le modèle officiel NVIDIA Parakeet TDT v3. L’opération fournit des fichiers SRT, VTT et JSON avec horodatage des mots.
 
 ## Paramètres {#contract}
 
 | Nom | Type | Obligatoire | Description |
 |---|---|---|---|
 | `media` | `string` | Oui | Source audio ou vidéo, jusqu'à 8 GiB. Les chemins locaux absolu sont acceptés ; ils sont automatiquement importés dans la tâche privée.  |
-| `model` | `string` | Non | Phonon-2 et 2.5-en : anglais uniquement. Phonon-2.5 : multilingue, y compris le français. `default="phonon-2"`, `enum=["phonon-2", "phonon-2.5", "phonon-2.5-en"]` |
-| `local_model` | `string` | Non | Répertoire local facultatif de modèle Phonon-2-famille ; référencé en place, pas importé. Aucun support pour LoRA. `default=""` |
-| `device` | `string` | Non | Effectivement appliqué via FERMION_DEVICE. Le conteneur CUDA et MLX ne sont pas intégrés. `default="cpu"`, `enum=["cpu"]` |
+| `model` | `string` | Non | Phonon-2 et Phonon-2.5-en sont des modèles anglophones. Phonon-2.5 et Parakeet v3 sont multilingues. `default="phonon-2"`, `enum=["phonon-2", "phonon-2.5", "phonon-2.5-en", "parakeet-tdt-0.6b-v3"]` |
+| `asr_engine` | `string` | Non | La transcription CPU utilise Fermion pour Phonon et Transformers pour Parakeet. |
+| `local_model` | `string` | Non | Dossier Phonon ou NVIDIA Parakeet exact, référencé à son emplacement. `default=""` |
+| `device` | `string` | Non | CPU pour Phonon et Parakeet. `default="cpu"` |
 | `threads` | `integer` | Non | Phonon/Community-1 CPU fils de discussion; NVIDIA limite le nombre de processeurs logiques auxquels est assigné le travail et le processus natif hérité. `default=4`, `minimum=1`, `maximum=32` |
 | `audio_stream` | `integer` | Non | Ordinal de la piste sonore basé sur zéro, indépendant de l'indice global de flux. `default=0`, `minimum=0`, `maximum=31` |
 | `chunk_seconds` | `number` | Non | Longueur de la fenêtre de la fenêtre principale en secondes; traitées de manière séquentielle. `default=24`, `minimum=5`, `maximum=28` |
@@ -80,3 +81,7 @@ Décoder un audio/vidéo local, des fenêtres de taille limitée et superposées
 ```powershell
 runtime\python\Scripts\python.exe app\tool.py describe-operation transcribe
 ```
+
+[Installer le modèle officiel Parakeet](doc:installation#parakeet).
+
+[Installer le modèle officiel Parakeet](doc:installation#parakeet).
