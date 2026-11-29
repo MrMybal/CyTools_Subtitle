@@ -1,9 +1,4 @@
 <table width="100%">
-
-## Installation et mises à jour CyInstaller
-
-Téléchargez le setup Windows, le fichier .run Linux ou le paquet Debian dans les [releases GitHub](https://github.com/MrMybal/CyTools_Subtitle/releases/latest). Extrayez le ZIP portable complet de votre plateforme dans un dossier accessible en écriture. L’onglet Mises à jour ouvre le moteur CyInstaller de cette copie. En mode GitHub, il utilise HTTPS et SHA-256. Pour une copie antérieure à CyInstaller, utilisez un nouveau dossier et transférez la sauvegarde de data après avoir fermé les deux copies.
-
   <tr>
     <td width="300" align="left" valign="top">
       <a href="website/README.md#build-and-preview">Site web (version locale)</a><br>
@@ -17,18 +12,26 @@ Téléchargez le setup Windows, le fichier .run Linux ou le paquet Debian dans l
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Licence de l’application</sub><br><a href="LICENSE"><strong>AGPL-3.0-only</strong></a></p>
-      <p><sub>Version de l’application</sub><br><a href="VERSION.fr.md"><strong>0.7.3</strong></a><br><strong>EXPÉRIMENTAL</strong></p>
-      <p><a href="https://github.com/MrMybal/CyTools_Subtitle/releases/download/v0.7.3/CyTools_Subtitle-0.7.3-windows-x64.zip"><strong>Télécharger</strong></a><br><sub>Windows x64 · portable · compte autorisé</sub></p>
+      <p><sub>Version de l’application</sub><br><a href="https://github.com/MrMybal/CyTools_Subtitle/releases/latest"><strong>0.7.6</strong></a><br><strong>EXPÉRIMENTAL</strong></p>
+      <p><a href="https://github.com/MrMybal/CyTools_Subtitle/releases/latest"><strong>Télécharger</strong></a><br><sub>Windows x64 · Linux x64</sub></p>
     </td>
   </tr>
 </table>
 
 <h1 align="center">CyTools Subtitle</h1>
 
+## Installation et mises à jour CyInstaller
+
+Téléchargez le setup Windows, le fichier .run Linux ou le paquet Debian dans les [releases GitHub](https://github.com/MrMybal/CyTools_Subtitle/releases/latest). Extrayez le ZIP portable complet de votre plateforme dans un dossier accessible en écriture. L’onglet Mises à jour ouvre le moteur CyInstaller de cette copie. En mode GitHub, il utilise HTTPS et SHA-256. Pour une copie antérieure à CyInstaller, utilisez un nouveau dossier et transférez la sauvegarde de data après avoir fermé les deux copies.
+
+Le setup Windows et le fichier Linux `.run` proposent un dossier nommé `CyTools_Subtitle`. En installation personnelle, le chemin proposé est `%LOCALAPPDATA%\Programs\CyTools_Subtitle` sous Windows et `~/.local/opt/CyTools_Subtitle` sous Linux. L’assistant permet de choisir un autre dossier disponible et accessible en écriture. Le paquet `.deb` utilise les chemins gérés par APT et stocke les données de travail dans le dossier XDG de l’utilisateur.
+
+Si une ancienne installation occupe le dossier voulu ou si vous souhaitez déplacer une installation gérée, fermez l’application et sauvegardez vos données et réglages hors du dossier du programme. Utilisez le désinstalleur de cette installation en conservant les données, puis lancez le setup dans un dossier disponible et restaurez la sauvegarde. Conservez le dossier `_cyinstall/` avec sa copie portable quand vous la déplacez.
+
 
 Transcrivez vos médias locaux, vérifiez les mots et leur timing, puis corrigez les sous-titres avec le lecteur synchronisé. Ajoutez l’analyse des locuteurs et exportez le résultat. Pour les vidéastes, les monteurs et toute personne qui doit relire et corriger des sous-titres locaux.
 
-> **EXPÉRIMENTAL · 0.7.3**
+> **EXPÉRIMENTAL · 0.7.6**
 >
 > Version Windows publiée pour évaluation ; certains parcours des moteurs restent à valider. Consultez les [notes de version et limites connues](VERSION.fr.md).
 
@@ -70,17 +73,17 @@ Les composants Community-1 ou NVIDIA Nemotron 3 compatibles attribuent des ident
 
 ## Installation
 
-La version applicative publiée est pour **Windows x64**. Le ZIP portable inclut son Python privé et les dépendances de base de l’interface et des médias. Les modèles et moteurs lourds facultatifs se téléchargent séparément.
+Les releases proposent des versions **Windows x64** et **Linux x64**. Chaque ZIP portable inclut son Python privé et les dépendances de base de l’interface et des médias. Les modèles et moteurs lourds facultatifs se téléchargent séparément.
 
-1. [Téléchargez CyTools Subtitle 0.7.3](https://github.com/MrMybal/CyTools_Subtitle/releases/download/v0.7.3/CyTools_Subtitle-0.7.3-windows-x64.zip).
+1. [Téléchargez CyTools Subtitle 0.7.6](https://github.com/MrMybal/CyTools_Subtitle/releases/download/v0.7.6/CyTools_Subtitle-0.7.6-win-x64-portable.zip).
 2. Extrayez le ZIP complet dans un dossier accessible en écriture. Gardez `app/` et `runtime/` à côté du lanceur.
 3. Lancez **CyTools_Subtitle.exe**. Utilisez l’espace d’installation/modèles pour les composants nécessaires ; consultez leurs licences et conditions d’accès avant le téléchargement.
 
 Aucun Python système n’est nécessaire pour ouvrir le portable. L’installation depuis les sources et certains moteurs facultatifs nécessitent des outils supplémentaires comme Git. Conservez le dossier complet ; l’exécutable seul ou le ZIP de mise à jour `app` ne constitue pas une installation complète.
 
-Dépôt GitHub privé : les téléchargements nécessitent un compte autorisé. Windows x64 et Ubuntu 24.04 x86-64 sous WSL 2 ont été testés. Le test Linux couvre l’interface, la CLI, le MCP, l’inspection des médias et Parakeet sur CPU. macOS reste à valider. La transcription utilise le CPU. L’analyse NVIDIA facultative utilise CPU ou CUDA. La traduction et la séparation neuronale de sources ne sont pas implémentées. L’accès aux modèles peut nécessiter l’acceptation des conditions du fournisseur.
+Windows x64 et Ubuntu 24.04 x86-64 sous WSL 2 ont été testés. Le test Linux couvre l’interface, la CLI, le MCP, l’inspection des médias et Parakeet sur CPU. macOS reste à valider. La transcription utilise le CPU. L’analyse NVIDIA facultative utilise CPU ou CUDA. La traduction et la séparation neuronale de sources ne sont pas implémentées. L’accès aux modèles peut nécessiter l’acceptation des conditions du fournisseur.
 
-Ce dépôt et ses téléchargements nécessitent un compte GitHub autorisé. Le téléchargeur de releases publiques de l’application ne peut pas authentifier une release privée ; utilisez votre navigateur. Le lecteur CyDoc complet est inclus dans `app/Documentation/`.
+La release GitHub actuelle est publique. Le moteur de mise à jour peut télécharger ses fichiers et vérifier leurs empreintes. Le lecteur CyDoc complet est inclus dans `app/Documentation/`.
 
 ### Mises à jour et données
 
@@ -183,8 +186,6 @@ et le runtime natif. La mise à jour de l’application seule exige le runtime n
 
 Exportez les résultats voulus avant `cy_finish_task`. Le nettoyage préserve les entrées
 originales, modèles installés, conversations et documents de projet persistants.
-Cette mise à jour est validée sur Windows x64 ; les builds natifs Linux/macOS restent
-à vérifier sur leur plateforme.
 
 ## Modèles partagés avec CyModelHub
 
