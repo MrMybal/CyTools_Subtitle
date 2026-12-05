@@ -1,6 +1,6 @@
 # CyTools_Subtitle 0.7.0
 
-Local Phonon subtitles, word timing, native audio/video preview, cue editor and MCP API. Built with the actual CyToolsCore 0.14.2 MIT wheel, without copying its runtime sources. No media, UI or ML imports enter the Core.
+Local Phonon subtitles, word timing, native audio/video preview, cue editor and MCP API. Built with the actual CyToolsCore 0.15.1 MIT wheel, without copying its runtime sources. No media, UI or ML imports enter the Core.
 
 ## Desktop
 
@@ -68,7 +68,7 @@ Install operations require the authenticated network permission and explicit pub
 
 ## Installation / updates
 
-The local runtime uses the real wheel in app/packages. install.ps1 creates a private venv at its final path using Python 3.11, then installs the pinned Windows base requirements without PyTorch. Install PyTorch through Installation before inference. The full requirements.txt remains available for development environments. On Linux x86-64, install.sh takes the built CyToolsCore 0.14.2 Linux wheel and uses Python 3.12. The guided Installation tab installs the private CPU runtime when needed. Local venvs are not portable; model weights and environments are excluded from source releases.
+The local runtime uses the real wheel in app/packages. install.ps1 creates a private venv at its final path using Python 3.11, then installs the pinned Windows base requirements without PyTorch. Install PyTorch through Installation before inference. The full requirements.txt remains available for development environments. On Linux x86-64, install.sh takes the built CyToolsCore 0.15.1 Linux wheel and uses Python 3.12. The guided Installation tab installs the private CPU runtime when needed. Local venvs are not portable; model weights and environments are excluded from source releases.
 
 Model catalog pins are copied from fermion-research==0.2.14 into model-catalog.json. The upstream downloader verifies archive hashes and supports retries; the Tool additionally hashes the local container against packed_manifest.json. Repair preserves damaged managed weights in a neighbouring .invalid-* directory. References require config.json, packed_manifest.json and matching model.fermion for the Phonon-2 family. No LoRA. Configurations contain only references, never weights/secrets. Changing shared cache settings never moves models, Python, PyTorch libraries or the system driver.
 
@@ -132,7 +132,7 @@ CyUI 1.2.0 uses the [MIT license](https://github.com/MrMybal/CyUI/blob/ff023e646
 Windows x64 source installation uses the pinned native platform wheel:
 
 ```powershell
-python -m pip install "cytools-core==0.14.2" --find-links app/packages
+python -m pip install "cytools-core==0.15.1" --find-links app/packages
 ```
 
 The same wheel and SHA-256 are included in `app/packages/native-core.json`.
@@ -161,7 +161,7 @@ Open a WAV with **Open media** or drop it into the workspace. The player display
 
 ## Shared models with CyModelHub
 
-CyToolsCore 0.14.2 registers the application's detected local models with CyModelHub
+CyToolsCore 0.15.1 registers the application's detected local models with CyModelHub
 in the background at startup. The application can read verified compatible weights at
 their shared paths. Use Options to inspect or refresh the catalogue, or use
 `model_hub_sync_status` and `model_hub_sync` through CLI/MCP. Install CyModelHub separately.

@@ -12,7 +12,7 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Licence de l’application</sub><br><a href="LICENSE"><strong>AGPL-3.0-only</strong></a></p>
-      <p><sub>Version de l’application</sub><br><a href="https://github.com/MrMybal/CyTools_Subtitle/releases/latest"><strong>0.7.6</strong></a><br><strong>EXPÉRIMENTAL</strong></p>
+      <p><sub>Version de l’application</sub><br><a href="https://github.com/MrMybal/CyTools_Subtitle/releases/latest"><strong>0.7.7</strong></a><br><strong>EXPÉRIMENTAL</strong></p>
       <p><a href="https://github.com/MrMybal/CyTools_Subtitle/releases/latest"><strong>Télécharger</strong></a><br><sub>Windows x64 · Linux x64</sub></p>
     </td>
   </tr>
@@ -31,7 +31,7 @@ Si une ancienne installation occupe le dossier voulu ou si vous souhaitez dépla
 
 Transcrivez vos médias locaux, vérifiez les mots et leur timing, puis corrigez les sous-titres avec le lecteur synchronisé. Ajoutez l’analyse des locuteurs et exportez le résultat. Pour les vidéastes, les monteurs et toute personne qui doit relire et corriger des sous-titres locaux.
 
-> **EXPÉRIMENTAL · 0.7.6**
+> **EXPÉRIMENTAL · 0.7.7**
 >
 > Version Windows publiée pour évaluation ; certains parcours des moteurs restent à valider. Consultez les [notes de version et limites connues](VERSION.fr.md).
 
@@ -75,7 +75,7 @@ Les composants Community-1 ou NVIDIA Nemotron 3 compatibles attribuent des ident
 
 Les releases proposent des versions **Windows x64** et **Linux x64**. Chaque ZIP portable inclut son Python privé et les dépendances de base de l’interface et des médias. Les modèles et moteurs lourds facultatifs se téléchargent séparément.
 
-1. [Téléchargez CyTools Subtitle 0.7.6](https://github.com/MrMybal/CyTools_Subtitle/releases/download/v0.7.6/CyTools_Subtitle-0.7.6-win-x64-portable.zip).
+1. [Téléchargez CyTools Subtitle 0.7.7](https://github.com/MrMybal/CyTools_Subtitle/releases/download/v0.7.7/CyTools_Subtitle-0.7.7-win-x64-portable.zip).
 2. Extrayez le ZIP complet dans un dossier accessible en écriture. Gardez `app/` et `runtime/` à côté du lanceur.
 3. Lancez **CyTools_Subtitle.exe**. Utilisez l’espace d’installation/modèles pour les composants nécessaires ; consultez leurs licences et conditions d’accès avant le téléchargement.
 
@@ -119,7 +119,7 @@ Les dépendances de base exactes sont dans [app/requirements.txt](app/requiremen
 
 | Bibliothèque · sources | Licence · texte | Utilisation / périmètre |
 | --- | --- | --- |
-| [CyToolsCore 0.14.2](https://github.com/MrMybal/CyToolsCore) | [MIT](LICENCES/CyToolsCore-MIT.txt) | SDK/runtime : jobs, sessions, ressources, CLI et MCP. |
+| [CyToolsCore 0.15.1](https://github.com/MrMybal/CyToolsCore) | [MIT](LICENCES/CyToolsCore-MIT.txt) | SDK/runtime : jobs, sessions, ressources, CLI et MCP. |
 | [CyMCPSDK 0.7.5](https://github.com/MrMybal/CyMCPSDK) | [MIT](LICENCES/CyMCPSDK-MIT.txt) | CLI, JSONL, HTTP et MCP natifs. |
 | [CyUI 1.2.0](https://github.com/MrMybal/CyUI) | [MIT](LICENCES/CyUI-MIT.txt) | Modules Python d’interface sélectionnés et inclus. |
 | [CyDoc 0.1.0](https://github.com/MrMybal/CyDoc) | [MIT](LICENCES/CyDoc-MIT.txt) | Lecteur local inclus ; Node/npm servent uniquement à la rédaction/génération. |
@@ -189,7 +189,7 @@ originales, modèles installés, conversations et documents de projet persistant
 
 ## Modèles partagés avec CyModelHub
 
-Avec CyToolsCore 0.14.2, l’application enregistre ses modèles locaux dans le catalogue
+Avec CyToolsCore 0.15.1, l’application enregistre ses modèles locaux dans le catalogue
 CyModelHub en arrière-plan à l’ouverture. Elle réutilise les chemins partagés des modèles
 compatibles qu’elle peut vérifier. L’onglet Options affiche le statut et permet de relancer
 la synchronisation. Le service CyModelHub s’installe séparément.
@@ -197,3 +197,7 @@ la synchronisation. Le service CyModelHub s’installe séparément.
 [Moteurs locaux et distants CyEIP](app/Docs/EnginePeer.fr.md).
 
 [Premiers pas dans le manuel hors ligne](app/Documentation/Documentation.html#/fr/overview/getting-started). Dans l’application, appuyez sur **F1** pour ouvrir l’aide locale.
+
+## Découverte MCP
+
+Code Mode et l’index documentaire à la demande sont actifs avec CyToolsCore 0.15.1. Utiliser `cy_tools_search` avec `view: "documentation"`, `cy_resources_read` pour le guide IA et `cy_tools_execute` pour enchaîner des opérations. Le catalogue historique est accessible avec `--mcp-catalog direct`.

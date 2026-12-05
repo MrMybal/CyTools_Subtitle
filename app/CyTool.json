@@ -3,7 +3,7 @@
   "protocolVersion": "1.0",
   "id": "cy.tools.subtitle",
   "name": "CyTools_Subtitle",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "description": "Local Phonon and NVIDIA Parakeet subtitles with word timing, audio and video preview, and MCP editing.",
   "vendor": "Cyberalien",
   "author": "Cyberalien",

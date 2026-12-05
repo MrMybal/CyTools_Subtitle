@@ -596,4 +596,6 @@ if __name__ == '__main__':
     if '--engine-host' in sys.argv[1:]:
         from engine_peer import serve
         raise SystemExit(serve(create_runtime, sys.argv[1:]))
-    raise SystemExit(run_cli(create_runtime))
+    from mcp_documentation import mcp_options
+    import sys
+    raise SystemExit(run_cli(create_runtime, **mcp_options(sys.argv[1:])))

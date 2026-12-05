@@ -1,5 +1,9 @@
 # CyTools Subtitle — version notes
 
+## 0.7.7
+
+MCP Code Mode and on-demand documentation. [GitHub Releases](https://github.com/MrMybal/CyTools_Subtitle/releases/latest).
+
 ## 0.7.5
 
 Add the official NVIDIA Parakeet TDT 0.6B v3 model for CPU transcription with word timings. The guided installation can reuse the exact weights in CyModelHub.
